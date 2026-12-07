@@ -15,7 +15,7 @@ const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { ok, created } = require('../utils/apiResponse');
 const { signAccessToken, signRefreshToken, verifyRefreshToken } = require('../utils/token');
-const { ROLES, ERROR_CODES, VERIFICATION_STATUS } = require('../shared/constants');
+const { ROLES, ERROR_CODES, VERIFICATION_STATUS, ACCOUNT_STATE } = require('../shared/constants');
 const logger = require('../utils/logger');
 
 /** Shared auth payload returned by register / login / refresh. */
@@ -146,6 +146,13 @@ const refresh = asyncHandler(async (req, res) => {
 
   const user = await User.findById(payload.sub);
   if (!user) throw ApiError.unauthorized('This account no longer exists');
+  // Signed out since this token was issued (logout bumps tokenVersion).
+  if ((payload.v || 0) !== (user.tokenVersion || 0)) {
+    throw ApiError.unauthorized('You signed out of this session. Sign in again.', ERROR_CODES.TOKEN_EXPIRED);
+  }
+  if (user.accountState === ACCOUNT_STATE.SUSPENDED) {
+    throw ApiError.forbidden('This account is suspended', ERROR_CODES.ACCOUNT_SUSPENDED);
+  }
 
   return ok(res, authPayload(user), 'Session refreshed');
 });
@@ -265,9 +272,10 @@ const updatePreferences = asyncHandler(async (req, res) => {
  * ========================================================================== */
 const logout = asyncHandler(async (req, res) => {
   const { fcmToken } = req.body || {};
-  if (fcmToken) {
-    await User.updateOne({ _id: req.userId }, { $pull: { fcmTokens: fcmToken } });
-  }
+  // Revoke refresh tokens issued before now, so a copied token stops working.
+  const update = { $inc: { tokenVersion: 1 } };
+  if (fcmToken) update.$pull = { fcmTokens: fcmToken };
+  await User.updateOne({ _id: req.userId }, update);
   return ok(res, null, 'Signed out');
 });
 

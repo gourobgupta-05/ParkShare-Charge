@@ -74,7 +74,10 @@ client.interceptors.response.use(
     const original = error.config || {};
     const status = error.response?.status;
 
-    const isAuthRoute = String(original.url || '').includes('/auth/');
+    // Never retry the endpoints that hand out or end a session. /auth/me must
+    // still refresh: it is the call that restores the session on page load,
+    // and excluding it logged everyone out once the access token expired.
+    const isAuthRoute = /\/auth\/(login|register|refresh|logout)/.test(String(original.url || ''));
     if (status === 401 && !original._retried && !isAuthRoute && tokenStore.refresh) {
       original._retried = true;
       try {

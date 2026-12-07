@@ -8,6 +8,7 @@ import { useRef, useState } from 'react';
 import Alert from '@/components/ui/Alert';
 import Spinner from '@/components/ui/Spinner';
 import { cn } from '@/lib/formatters';
+import { assetUrl } from '@/lib/assetUrl';
 import { uploadDocument, fileToPayload } from '../api/hostVerification.api';
 
 const MAX_MB = 5;
@@ -73,7 +74,7 @@ export default function DocUploader({ kind, label, hint, existing, disabled, onU
           />
           {uploaded && existing.url && (
             <a
-              href={existing.url}
+              href={assetUrl(existing.url)}
               target="_blank"
               rel="noreferrer"
               className="mt-2 inline-block text-caption text-ink-brand underline"

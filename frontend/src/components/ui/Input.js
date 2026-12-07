@@ -1,6 +1,7 @@
 /**
  * 🔒 Shared text input with label + error. Errors say what to fix, not sorry.
  */
+import { useId } from 'react';
 import { cn } from '@/lib/formatters';
 
 // Shared with Select so both controls look and behave the same.
@@ -12,7 +13,9 @@ export const FIELD_CLASSES = cn(
 );
 
 export default function Input({ label, error, hint, id, className, ...props }) {
-  const inputId = id || props.name;
+  // Fallback id so the label is always tied to its field, even with no id/name.
+  const autoId = useId();
+  const inputId = id || props.name || autoId;
   const describedBy = error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined;
   return (
     <div className="flex w-full flex-col gap-1.5">

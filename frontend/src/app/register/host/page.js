@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
-import { PROPERTY_TYPE, PLATFORM } from '@/lib/constants';
+import { PROPERTY_TYPE, PLATFORM, ROLES } from '@/lib/constants';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Alert from '@/components/ui/Alert';
@@ -15,7 +15,7 @@ import { useLanguage } from '@/i18n/LanguageProvider';
 
 export default function RegisterHostPage() {
   const { t } = useLanguage();
-  const { registerHost } = useAuth();
+  const { registerHost, user, logout } = useAuth();
   const router = useRouter();
   const [form, setForm] = useState({
     name: '', email: '', phone: '', password: '',
@@ -61,6 +61,29 @@ export default function RegisterHostPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  // Driver accounts cannot become hosts (the API refuses host actions for them
+  // too). Submitting this form while signed in would silently swap accounts.
+  if (user?.role === ROLES.DRIVER) {
+    return (
+      <AuthLayout
+        title={t('auth.host.title')}
+        panelBn="হোস্টদের জন্য"
+        panelTitle={t('auth.host.panelTitle')}
+        panelBody={t('auth.host.panelBody')}
+      >
+        <div className="flex flex-col gap-4">
+          <Alert tone="info" title={t('auth.host.driverBlockedTitle')}>
+            {t('auth.host.driverBlockedBody')}
+          </Alert>
+          <div className="flex flex-wrap gap-3">
+            <Button onClick={() => router.push('/search')}>{t('auth.host.driverBlockedBack')}</Button>
+            <Button variant="outline" onClick={logout}>{t('auth.host.driverBlockedSignOut')}</Button>
+          </div>
+        </div>
+      </AuthLayout>
+    );
   }
 
   return (

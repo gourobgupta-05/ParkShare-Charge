@@ -23,7 +23,7 @@ const logger = require('../../utils/logger');
 const { formatPoisha } = require('../../utils/money');
 const {
   BOOKING_STATUS, PENALTY_STATUS, LEDGER_TYPE, PLATFORM,
-  NOTIFICATION_TYPE, ERROR_CODES, ROLES,
+  NOTIFICATION_TYPE, ERROR_CODES, ROLES, SESSION_STATUS,
 } = require('../../shared/constants');
 const { notify } = require('./notify.service');
 const { lockAccount, unlockIfClear } = require('./accountLock.service');
@@ -180,6 +180,22 @@ async function checkout({ bookingId, userId, role, at = new Date() }) {
       { _id: penaltyDoc._id },
       { $set: { lockedAccount: true, lockedAt: new Date() } }
     );
+  }
+
+  /* ------------------------------------------------- stop the charger -- */
+  // Checking out ends the session, so a charge left running must stop here,
+  // before settlement, or the meter keeps running on a completed booking.
+  try {
+    // Required lazily, like settlement below, to keep module load order simple.
+    const { Session } = require('../../models');
+    const simulator = require('../iot-grid/powerSimulator.worker');
+    const live = await Session.find({
+      bookingId: updated._id,
+      status: { $in: [SESSION_STATUS.CHARGING, SESSION_STATUS.PAUSED] },
+    }).select('_id').lean();
+    for (const s of live) await simulator.stop(s._id, { reason: 'CHECKOUT', status: SESSION_STATUS.STOPPED });
+  } catch (err) {
+    logger.warn(`[penalty] could not stop charging for booking ${updated._id}: ${err.message}`);
   }
 
   /* ------------------------------------------------ trigger settlement -- */

@@ -196,7 +196,11 @@
       "s2d": "The name and number drivers and our team will see.",
       "s3t": "Where it is",
       "s3d": "Drivers are routed to these coordinates, so check them on a map.",
-      "submit": "Create host account"
+      "submit": "Create host account",
+      "driverBlockedTitle": "Driver accounts can’t list spaces",
+      "driverBlockedBody": "You’re signed in as a driver. Hosting needs its own host account with a different email and mobile number, and it goes through document verification.",
+      "driverBlockedBack": "Back to finding parking",
+      "driverBlockedSignOut": "Sign out to create a host account"
     }
   },
   "amenities": {

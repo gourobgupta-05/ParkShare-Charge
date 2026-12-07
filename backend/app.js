@@ -14,6 +14,7 @@ const morgan = require('morgan');
 const env = require('./config/env');
 const routes = require('./routes');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
+const { verificationFileFallback } = require('./modules/host-verification/verificationFile.middleware');
 
 const app = express();
 
@@ -35,6 +36,10 @@ app.use(
 );
 
 /* ----------------------------------------------------------------- parsing */
+// Verification documents arrive as base64 JSON: a 5 MB file (the limit the
+// upload form and docUpload.service allow) is ~6.7 MB once encoded. Parsed
+// here first so the 2 MB default below does not reject it with a 413.
+app.use('/api/host-verification/documents', express.json({ limit: '8mb' }));
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
 
@@ -44,7 +49,10 @@ if (env.isDev) app.use(morgan(env.LOG_LEVEL));
 /* ------------------------------------------------------------------ static */
 // Uploaded host documents / invoices in local dev. On Render the disk is
 // ephemeral — [SMR] should move uploads to Cloudinary before submission.
-app.use('/uploads', express.static('uploads'));
+app.use('/uploads', express.static(process.env.UPLOAD_DIR || 'uploads'));
+// Disk copy gone (Render restart/redeploy)? Serve the durable copy from Mongo,
+// or a readable "no longer available" page for files that predate it.
+app.use('/uploads/verification', verificationFileFallback);
 
 /* ------------------------------------------------------------------ routes */
 app.get('/', (_req, res) =>

@@ -10,7 +10,11 @@ import Alert from '@/components/ui/Alert';
 import EmptyState from '@/components/ui/EmptyState';
 import Card, { CardBody } from '@/components/ui/Card';
 import { formatDateTime, cn } from '@/lib/formatters';
+import { assetUrl } from '@/lib/assetUrl';
 import { adminApprove, adminReject } from '../api/hostVerification.api';
+
+// Only these can still be decided; approved/rejected/draft cards are read-only.
+const REVIEWABLE = ['SUBMITTED', 'UNDER_REVIEW'];
 
 const STATUS_STYLES = {
   SUBMITTED: 'bg-info text-white',
@@ -26,14 +30,19 @@ function ReviewCard({ submission, onChanged }) {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
 
+  // The decision returned by the API, applied in place so the badge updates
+  // straight away instead of the card vanishing from the queue.
+  const [decided, setDecided] = useState(null);
   const host = submission.hostId || {};
-  const v = submission;
+  const v = decided ? { ...submission, ...decided, hostId: submission.hostId, checklist: submission.checklist } : submission;
+  const canDecide = REVIEWABLE.includes(v.status);
 
   async function approve() {
     setBusy('approve');
     setError(null);
     try {
-      await adminApprove(v._id);
+      const data = await adminApprove(v._id);
+      setDecided({ status: 'APPROVED', ...(data?.verification || {}) });
       onChanged?.();
     } catch (err) {
       setError(err.details?.checklist ? `Incomplete: ${err.details.checklist.join(', ')}` : err.message);
@@ -46,7 +55,8 @@ function ReviewCard({ submission, onChanged }) {
     setBusy('reject');
     setError(null);
     try {
-      await adminReject(v._id, reason);
+      const data = await adminReject(v._id, reason);
+      setDecided({ status: 'REJECTED', rejectionReason: reason.trim(), ...(data?.verification || {}) });
       setRejecting(false);
       setReason('');
       onChanged?.();
@@ -106,7 +116,7 @@ function ReviewCard({ submission, onChanged }) {
             {v.documents.map((d) => (
               <a
                 key={d.kind}
-                href={d.url}
+                href={assetUrl(d.url)}
                 target="_blank"
                 rel="noreferrer"
                 className="rounded-full border border-line px-2.5 py-1 text-caption text-ink-brand underline"
@@ -117,7 +127,19 @@ function ReviewCard({ submission, onChanged }) {
           </div>
         )}
 
-        {v.checklist && !v.checklist.complete && (
+        {v.status === 'APPROVED' && (
+          <Alert tone="success">
+            Approved{v.reviewedAt ? ` ${formatDateTime(v.reviewedAt)}` : ''}. This host can now publish spaces.
+          </Alert>
+        )}
+        {v.status === 'REJECTED' && (
+          <Alert tone="danger">
+            Sent back{v.reviewedAt ? ` ${formatDateTime(v.reviewedAt)}` : ''}
+            {v.rejectionReason ? `: ${v.rejectionReason}` : ''}. The host can fix this and resubmit.
+          </Alert>
+        )}
+
+        {canDecide && v.checklist && !v.checklist.complete && (
           <Alert tone="warning">
             Missing: {v.checklist.items.filter((i) => !i.done).map((i) => i.label).join(', ')}
           </Alert>
@@ -125,7 +147,7 @@ function ReviewCard({ submission, onChanged }) {
 
         {error && <Alert tone="danger">{error}</Alert>}
 
-        {rejecting ? (
+        {!canDecide ? null : rejecting ? (
           <div className="flex flex-col gap-2">
             <textarea
               rows={2}

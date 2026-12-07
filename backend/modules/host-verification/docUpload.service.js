@@ -14,8 +14,9 @@ const path = require('path');
 const crypto = require('crypto');
 const ApiError = require('../../utils/ApiError');
 const logger = require('../../utils/logger');
+const VerificationFile = require('./verificationFile.model');
 
-const UPLOAD_DIR = process.env.UPLOAD_DIR || './uploads';
+const UPLOAD_DIR = process.env.UPLOAD_DIR || 'uploads';
 const MAX_MB = Number(process.env.MAX_UPLOAD_MB) || 5;
 const ALLOWED = (process.env.ALLOWED_DOC_MIME_TYPES || 'image/jpeg,image/png,application/pdf')
   .split(',')
@@ -106,8 +107,12 @@ async function uploadToDisk({ buffer, mimeType, hostId, kind }) {
     );
   }
 
-  // app.js serves UPLOAD_DIR at /uploads.
-  return { url: `/uploads/verification/${hostId}/${filename}`, storage: 'local' };
+  // app.js serves UPLOAD_DIR at /uploads. The disk copy is fast but not durable
+  // (Render wipes it on deploy/restart), so keep a copy in Mongo that the
+  // /uploads/verification fallback serves once the disk file is gone.
+  const url = `/uploads/verification/${hostId}/${filename}`;
+  await VerificationFile.create({ path: url, hostId, kind, mimeType, sizeBytes: buffer.length, data: buffer });
+  return { url, storage: 'local' };
 }
 
 /**

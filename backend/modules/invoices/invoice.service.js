@@ -149,7 +149,8 @@ async function generateForBooking({ bookingId, actorId, role }) {
             hostId: booking.hostId,
             propertyId: booking.propertyId,
             issuedAt: new Date(),
-            periodStart: booking.startAt,
+            // Actual session: from check-in (which can be up to 15 min early) to check-out.
+            periodStart: booking.checkIn?.at || booking.startAt,
             periodEnd: booking.checkOut?.at || booking.endAt,
             lines,
             basePoisha: source.basePoisha || 0,

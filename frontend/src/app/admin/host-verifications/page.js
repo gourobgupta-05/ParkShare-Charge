@@ -37,6 +37,16 @@ function QueueScreen() {
 
   useEffect(load, [load]);
 
+  // After an approve/reject the card updates itself in place; refresh only the
+  // filter counts here so the decided card stays visible with its new badge.
+  const refreshCounts = useCallback(() => {
+    adminQueue(status ? { status } : {})
+      .then((fresh) => setData((prev) => (prev ? { ...prev, counts: fresh.counts } : fresh)))
+      .catch(() => {});
+  }, [status]);
+
+  const awaiting = (data?.counts?.SUBMITTED || 0) + (data?.counts?.UNDER_REVIEW || 0);
+
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10">
       <PageHeader
@@ -58,6 +68,7 @@ function QueueScreen() {
           >
             {t(f.key, f.label)}
             {f.value && data?.counts?.[f.value] ? ` (${data.counts[f.value]})` : ''}
+            {!f.value && awaiting ? ` (${awaiting})` : ''}
           </button>
         ))}
       </div>
@@ -67,7 +78,7 @@ function QueueScreen() {
       {isLoading ? (
         <SkeletonList label={t('admin.ver.loading')} />
       ) : (
-        <AdminAuditTable submissions={data?.items || []} onChanged={load} />
+        <AdminAuditTable submissions={data?.items || []} onChanged={refreshCounts} />
       )}
     </main>
   );

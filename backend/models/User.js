@@ -57,6 +57,9 @@ const userSchema = new mongoose.Schema(
     fcmTokens: { type: [String], default: [] }, // [SMR] push notifications
 
     lastLoginAt: { type: Date, default: null },
+
+    // Bumped on logout to revoke outstanding refresh tokens (see utils/token.js).
+    tokenVersion: { type: Number, default: 0 },
   },
   {
     timestamps: true,
@@ -66,6 +69,7 @@ const userSchema = new mongoose.Schema(
       virtuals: true,
       transform(_doc, ret) {
         delete ret.passwordHash;
+        delete ret.tokenVersion;
         delete ret.__v;
         return ret;
       },

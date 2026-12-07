@@ -19,7 +19,7 @@
 const { Session, Booking, Property } = require('../../models');
 const PowerReading = require('./powerReading.model');
 const logger = require('../../utils/logger');
-const { SESSION_STATUS, SOCKET_EVENTS } = require('../../shared/constants');
+const { SESSION_STATUS, SOCKET_EVENTS, BOOKING_STATUS } = require('../../shared/constants');
 
 const TICK_MS = Math.max(Number(process.env.IOT_TICK_INTERVAL_MS) || 3000, 500);
 const NOMINAL_VOLTAGE = Number(process.env.IOT_VOLTAGE_NOMINAL) || 220;
@@ -219,6 +219,13 @@ async function stop(sessionId, { reason = 'STOPPED', status = SESSION_STATUS.STO
         },
       }
     );
+  } else {
+    // No ticker in memory (e.g. the server restarted): still close the record,
+    // or it stays CHARGING forever and is resumed on every boot.
+    await Session.updateOne(
+      { _id: key, status: { $in: [SESSION_STATUS.CHARGING, SESSION_STATUS.PAUSED] } },
+      { $set: { status, endedAt: new Date() } }
+    );
   }
 
   emit(SOCKET_EVENTS.IOT_SHUTDOWN, key, { sessionId: key, reason, status, at: new Date() });
@@ -246,7 +253,12 @@ async function resumeOnBoot() {
   try {
     const charging = await Session.find({ status: SESSION_STATUS.CHARGING }).limit(20).lean();
     for (const session of charging) {
-      const booking = await Booking.findById(session.bookingId).select('propertyId').lean();
+      const booking = await Booking.findById(session.bookingId).select('propertyId status').lean();
+      // Only a booking that is still in progress may keep charging.
+      if (!booking || ![BOOKING_STATUS.ACTIVE, BOOKING_STATUS.OVERSTAY].includes(booking.status)) {
+        await stop(session._id, { reason: 'BOOKING_ENDED', status: SESSION_STATUS.STOPPED });
+        continue;
+      }
       const property = booking
         ? await Property.findById(booking.propertyId).select('chargerSpec').lean()
         : null;
@@ -257,7 +269,8 @@ async function resumeOnBoot() {
         batteryKwh: null,
       });
     }
-    if (charging.length) logger.info(`[iot] resumed ${charging.length} charging session(s) after boot`);
+    const resumed = tickers.size;
+    if (resumed) logger.info(`[iot] resumed ${resumed} charging session(s) after boot`);
   } catch (err) {
     logger.warn(`[iot] boot resume skipped: ${err.message}`);
   }

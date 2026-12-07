@@ -8,7 +8,9 @@ const signAccessToken = (user) =>
   });
 
 const signRefreshToken = (user) =>
-  jwt.sign({ sub: String(user._id), type: 'refresh' }, env.JWT_REFRESH_SECRET, {
+  // `v` ties the token to user.tokenVersion; logout bumps it, which revokes
+  // every refresh token issued before (tokens without `v` count as version 0).
+  jwt.sign({ sub: String(user._id), type: 'refresh', v: user.tokenVersion || 0 }, env.JWT_REFRESH_SECRET, {
     expiresIn: env.JWT_REFRESH_TTL,
   });
 

@@ -22,6 +22,7 @@ const {
   VERIFICATION_STATUS, PROPERTY_TYPE, ROLES, NOTIFICATION_TYPE, ERROR_CODES,
 } = require('../../shared/constants');
 const { storeDocument } = require('./docUpload.service');
+const VerificationFile = require('./verificationFile.model');
 const { notify } = require('../penalty/notify.service');
 
 const NID_MIN = Number(process.env.NID_MIN_LENGTH) || 10;
@@ -233,8 +234,11 @@ async function attachDocument({ hostId, kind, file }) {
 
   const stored = await storeDocument({ hostId, kind, file });
 
+  const replaced = verification.documents.filter((d) => d.kind === kind).map((d) => d.url);
   verification.documents = [...verification.documents.filter((d) => d.kind !== kind), stored];
   await verification.save();
+  // Drop the durable copies of files this upload replaced.
+  if (replaced.length) VerificationFile.deleteMany({ hostId, path: { $in: replaced } }).catch(() => {});
 
   return { document: stored, checklist: buildChecklist(verification) };
 }

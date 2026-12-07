@@ -1,9 +1,12 @@
 /** 🔒 Shared select. Same API as Input. */
+import { useId } from 'react';
 import { cn } from '@/lib/formatters';
 import { FIELD_CLASSES } from './Input';
 
 export default function Select({ label, error, options = [], id, className, ...props }) {
-  const selectId = id || props.name;
+  // Fallback id so the label is always tied to its field, even with no id/name.
+  const autoId = useId();
+  const selectId = id || props.name || autoId;
   return (
     <div className="flex w-full flex-col gap-1.5">
       {label && (
