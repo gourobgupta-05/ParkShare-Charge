@@ -35,18 +35,21 @@ async function nextInvoiceNo(session = null) {
 }
 
 /** Assembles the frozen line items. */
-function buildLines({ basePoisha, energyPoisha, discountPoisha, vatPoisha, processingFeePoisha, vatRate, totalKwh, periods }) {
+function buildLines({ basePoisha, energyPoisha, discountPoisha, vatPoisha, processingFeePoisha, vatRate, totalKwh, periods, estimatedKwh }) {
   const lines = [];
 
   if (basePoisha) {
     lines.push({ code: 'PARKING', description: 'Parking fee', detail: null, amountPoisha: basePoisha });
   }
   if (energyPoisha) {
-    const detail = periods?.length
+    const metered = periods?.length
       ? periods.map((p) => `${Number(p.kwh).toFixed(2)} kWh ${p.period.replace(/_/g, '-')}`).join(', ')
       : totalKwh
         ? `${Number(totalKwh).toFixed(2)} kWh metered`
         : null;
+    const detail = metered && estimatedKwh
+      ? `${metered} (estimate ${Number(estimatedKwh).toFixed(2)} kWh)`
+      : metered;
     lines.push({ code: 'ENERGY', description: 'Electricity (BERC tariff)', detail, amountPoisha: energyPoisha });
   }
   if (discountPoisha) {
@@ -83,12 +86,24 @@ async function generateForBooking({ bookingId, actorId, role }) {
   const existing = await Invoice.findOne({ bookingId }).lean();
   if (existing) return { invoice: existing, alreadyExisted: true };
 
-  const booking = await Booking.findById(bookingId).lean();
+  let booking = await Booking.findById(bookingId).lean();
   if (!booking) throw ApiError.notFound('That booking no longer exists');
 
   const isParty =
     String(booking.driverId) === String(actorId) || String(booking.hostId) === String(actorId);
   if (!isParty && role !== ROLES.ADMIN) throw ApiError.forbidden('You are not a party to this booking');
+
+  // The invoice must show the FINAL (metered) charge. Billing is idempotent, so
+  // this is a no-op when the session stop or settlement already ran it.
+  if (booking.metering?.status !== 'FINALIZED' && booking.escrow?.status === 'HELD') {
+    try {
+      const { finalizeMeteredBilling } = require('../tariff/meteredBilling.service');
+      await finalizeMeteredBilling({ bookingId, trigger: 'INVOICE' });
+      booking = await Booking.findById(bookingId).lean();
+    } catch (err) {
+      logger.warn(`[invoices] metered billing not available for ${bookingId}: ${err.message}`);
+    }
+  }
 
   const billable = [BOOKING_STATUS.COMPLETED, BOOKING_STATUS.OVERSTAY, BOOKING_STATUS.DISPUTED];
   if (!billable.includes(booking.status)) {
@@ -99,10 +114,13 @@ async function generateForBooking({ bookingId, actorId, role }) {
     );
   }
 
-  // Prefer the payment snapshot — that is what the driver was actually charged.
+  // Metered billing is the final word; otherwise the payment snapshot, which
+  // is what the driver was actually charged.
   const payment = await Payment.findOne({ bookingId }).lean();
-  const source = payment?.breakdown || booking.pricing || {};
-  const totalPoisha = payment?.amountPoisha ?? booking.pricing?.totalPoisha ?? 0;
+  const metered = booking.metering?.status === 'FINALIZED' ? booking.metering : null;
+  const source = metered?.final || payment?.breakdown || booking.pricing || {};
+  const totalPoisha = metered?.finalTotalPoisha ?? payment?.amountPoisha ?? booking.pricing?.totalPoisha ?? 0;
+  const estimatedKwh = metered ? metered.estimatedKwh : booking.pricing?.estimatedKwh || 0;
 
   if (!totalPoisha) {
     throw ApiError.badRequest('This booking has no recorded charge to invoice');
@@ -125,8 +143,9 @@ async function generateForBooking({ bookingId, actorId, role }) {
     vatPoisha: source.vatPoisha || 0,
     processingFeePoisha: source.processingFeePoisha || 0,
     vatRate,
-    totalKwh: chargingSession?.totalKwh || booking.pricing?.estimatedKwh || 0,
+    totalKwh: metered ? metered.actualKwh : chargingSession?.totalKwh || booking.pricing?.estimatedKwh || 0,
     periods,
+    estimatedKwh: metered ? estimatedKwh : 0,
   });
 
   const addressParts = [property?.address?.line1, property?.address?.area, property?.address?.city]
@@ -160,7 +179,8 @@ async function generateForBooking({ bookingId, actorId, role }) {
             processingFeePoisha: source.processingFeePoisha || 0,
             totalPoisha,
             vatRate,
-            totalKwh: chargingSession?.totalKwh || 0,
+            totalKwh: metered ? metered.actualKwh : chargingSession?.totalKwh || 0,
+            estimatedKwh,
             tariffVersion: chargingSession?.tariffBreakdown?.rateVersion || null,
             issuer: {
               name: process.env.INVOICE_ISSUER_NAME || 'ParkShare & Charge Ltd.',

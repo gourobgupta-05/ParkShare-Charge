@@ -22,14 +22,16 @@ import Alert from '@/components/ui/Alert';
 import Button, { buttonStyles } from '@/components/ui/Button';
 import Card, { CardHeader, CardBody } from '@/components/ui/Card';
 import StatusBadge from '@/components/ui/StatusBadge';
-import { BOOKING_STATUS } from '@/lib/constants';
+import { BOOKING_STATUS, SOCKET_EVENTS } from '@/lib/constants';
 import { formatTime } from '@/lib/formatters';
 
 import SlotLockNotice from '@/features/calendar/components/SlotLockNotice';
 import FareBreakdown from '@/features/tariff/components/FareBreakdown';
+import MeteredBillingCard from '@/features/tariff/components/MeteredBillingCard';
 import DownloadInvoiceButton from '@/features/invoices/components/DownloadInvoiceButton';
 import EscrowPaymentPanel from '@/features/escrow/components/EscrowPaymentPanel';
 import { getBooking, cancelBooking } from '@/features/calendar/api/calendar.api';
+import useUserChannel from '@/features/notifications/hooks/useUserChannel';
 import { priceBooking } from '@/features/tariff/api/tariff.api';
 import { useLanguage, formatDurationT } from '@/i18n/LanguageProvider';
 
@@ -50,6 +52,16 @@ function BookingScreen() {
   }, [id]);
 
   useEffect(load, [load]);
+
+  // Background refresh: keeps live panels (charging chart, chat) mounted.
+  const refresh = useCallback(() => {
+    getBooking(id).then(setBooking).catch(() => {});
+  }, [id]);
+
+  // Live: the other party (or a worker) moved this booking — re-read it.
+  useUserChannel(SOCKET_EVENTS.BOOKING_STATUS_CHANGED, (e) => {
+    if (String(e?.bookingId) === String(id)) refresh();
+  });
 
   // An unpaid booking with no price yet needs one before escrow can charge it.
   useEffect(() => {
@@ -136,7 +148,7 @@ function BookingScreen() {
       {/* --------------------------------------------- live session */}
       {isLive && (
         <>
-          <ChargingSessionPanel booking={booking} />
+          <ChargingSessionPanel booking={booking} onStopped={refresh} />
           <PenaltyCountdown booking={booking} onCheckedOut={load} />
         </>
       )}
@@ -178,6 +190,8 @@ function BookingScreen() {
           </CardBody>
         </Card>
       )}
+
+      <MeteredBillingCard booking={booking} onPaid={refresh} />
 
       {/* --------------------------------------------- after the session */}
       {isFinished && (

@@ -71,10 +71,14 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     try {
-      await api.post('/auth/logout', {});
+      // Send this browser's push token so the account stops pushing to it.
+      let fcmToken = null;
+      try { fcmToken = window.localStorage.getItem('ps.fcmToken'); } catch { /* ignore */ }
+      await api.post('/auth/logout', fcmToken ? { fcmToken } : {});
     } catch {
       /* signing out locally is what matters */
     }
+    try { window.localStorage.removeItem('ps.fcmToken'); } catch { /* ignore */ }
     tokenStore.clear();
     setUser(null);
     router.push('/login');

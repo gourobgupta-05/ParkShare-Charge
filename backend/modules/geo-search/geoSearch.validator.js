@@ -79,6 +79,7 @@ function parseSearchQuery(q = {}) {
     radiusKm,
     propertyType: normalisePropertyType(q.propertyType),
     hasCharger: bool(q.hasCharger),
+    backupPower: bool(q.backupPower),
     connectorType,
     maxPricePoisha,
     minRating,

@@ -5,6 +5,7 @@ const asyncHandler = require('../../utils/asyncHandler');
 const { ok, created } = require('../../utils/apiResponse');
 const service = require('./iot.service');
 const { requestShutdown } = require('./remoteShutdown.service');
+const grid = require('./gridOutage.service');
 
 /** POST /api/iot/sessions/:bookingId/start */
 const start = asyncHandler(async (req, res) => {
@@ -40,6 +41,24 @@ const stop = asyncHandler(async (req, res) =>
 );
 
 /** GET /api/iot/sessions/:bookingId */
+/** POST /api/iot/sessions/:sessionId/outage — simulate load-shedding */
+const outage = asyncHandler(async (req, res) =>
+  ok(
+    res,
+    await grid.triggerOutage({ sessionId: req.params.sessionId, userId: req.userId, role: req.user.role }),
+    'Grid outage simulated'
+  )
+);
+
+/** POST /api/iot/sessions/:sessionId/restore — grid power returns */
+const restore = asyncHandler(async (req, res) =>
+  ok(
+    res,
+    await grid.restorePower({ sessionId: req.params.sessionId, userId: req.userId, role: req.user.role }),
+    'Grid power restored'
+  )
+);
+
 const getSession = asyncHandler(async (req, res) =>
   ok(res, await service.getSession({ bookingId: req.params.bookingId, userId: req.userId, role: req.user.role }))
 );
@@ -68,4 +87,4 @@ const hostEnergyLogs = asyncHandler(async (req, res) => {
 /** GET /api/iot/broker-status */
 const brokerStatus = asyncHandler(async (_req, res) => ok(res, service.brokerStatus()));
 
-module.exports = { start, pause, stop, getSession, getReadings, hostEnergyLogs, brokerStatus };
+module.exports = { outage, restore, start, pause, stop, getSession, getReadings, hostEnergyLogs, brokerStatus };

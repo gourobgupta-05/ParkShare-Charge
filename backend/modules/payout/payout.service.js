@@ -19,11 +19,11 @@ async function getEarnings({ hostId }) {
   const [wallet, totals, recent, pendingBookings] = await Promise.all([
     Wallet.findOne({ ownerId: hostId }).lean(),
     PayoutBatch.aggregate([
-      { $match: { hostId: new mongoose.Types.ObjectId(String(hostId)), kind: 'SETTLEMENT' } },
+      { $match: { hostId: new mongoose.Types.ObjectId(String(hostId)), kind: { $in: ['SETTLEMENT', 'ADJUSTMENT'] } } },
       {
         $group: {
           _id: null,
-          sessions: { $sum: 1 },
+          sessions: { $sum: { $cond: [{ $eq: ['$kind', 'SETTLEMENT'] }, 1, 0] } },
           grossPoisha: { $sum: '$grossPoisha' },
           commissionPoisha: { $sum: '$commissionPoisha' },
           hostCreditPoisha: { $sum: '$hostCreditPoisha' },
@@ -206,14 +206,14 @@ async function listAllBatches({ kind, status, page = 1, limit = 20 }) {
       .lean(),
     PayoutBatch.countDocuments(match),
     PayoutBatch.aggregate([
-      { $match: { kind: 'SETTLEMENT' } },
+      { $match: { kind: { $in: ['SETTLEMENT', 'ADJUSTMENT'] } } },
       {
         $group: {
           _id: null,
           grossPoisha: { $sum: '$grossPoisha' },
           commissionPoisha: { $sum: '$commissionPoisha' },
           hostCreditPoisha: { $sum: '$hostCreditPoisha' },
-          settlements: { $sum: 1 },
+          settlements: { $sum: { $cond: [{ $eq: ['$kind', 'SETTLEMENT'] }, 1, 0] } },
         },
       },
     ]),

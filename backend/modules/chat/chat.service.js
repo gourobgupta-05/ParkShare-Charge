@@ -196,6 +196,13 @@ async function sendMessage({ threadId, userId, role, body }) {
     }
   );
 
+  const recipientId = recipientKey === 'driver' ? thread.driverId : thread.hostId;
+
+  // Inbox entry for the recipient (collapsed per conversation). Best-effort.
+  require('../notifications/notification.service')
+    .notifyChatMessage({ recipientId, threadId: thread._id, bookingId: thread.bookingId, senderRole: role })
+    .catch((err) => logger.warn(`[chat] notification failed: ${err.message}`));
+
   return {
     message: {
       _id: message._id,
@@ -209,7 +216,7 @@ async function sendMessage({ threadId, userId, role, body }) {
       readAt: null,
     },
     thread,
-    recipientId: recipientKey === 'driver' ? thread.driverId : thread.hostId,
+    recipientId,
   };
 }
 

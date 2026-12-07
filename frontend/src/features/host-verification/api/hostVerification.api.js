@@ -9,6 +9,8 @@ export const uploadDocument = (kind, file) => api.post('/host-verification/docum
 export const submit = () => api.post('/host-verification/submit', {});
 
 export const listMySpaces = () => api.get('/host-verification/spaces');
+export const setBackupPower = (propertyId, backupPower, backupType) =>
+  api.patch(`/host-verification/spaces/${propertyId}/backup-power`, { backupPower, backupType });
 export const provisionSpace = (payload) => api.post('/host-verification/spaces', payload);
 export const setPublished = (propertyId, isPublished) =>
   api.patch(`/host-verification/spaces/${propertyId}/publish`, { isPublished });

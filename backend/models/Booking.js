@@ -123,6 +123,27 @@ const bookingSchema = new mongoose.Schema(
     },
 
     /* ----------------------------------------------------- [GG] review --- */
+    // Metered energy billing: the escrow held an estimate; this records the
+    // reconciliation against the kWh the charger actually delivered.
+    metering: {
+      status: { type: String, enum: ['FINALIZED', null], default: null },
+      adjustmentId: { type: mongoose.Schema.Types.ObjectId, ref: 'EnergyAdjustment', default: null },
+      estimatedKwh: { type: Number, default: 0, min: 0 },
+      actualKwh: { type: Number, default: 0, min: 0 },
+      estimatedTotalPoisha: { type: Number, default: 0, min: 0 }, // what was held
+      finalTotalPoisha: { type: Number, default: 0, min: 0 },     // what is billed
+      final: {
+        basePoisha: { type: Number, default: 0, min: 0 },
+        energyPoisha: { type: Number, default: 0, min: 0 },
+        discountPoisha: { type: Number, default: 0, min: 0 },
+        vatPoisha: { type: Number, default: 0, min: 0 },
+        processingFeePoisha: { type: Number, default: 0, min: 0 },
+      },
+      refundedPoisha: { type: Number, default: 0, min: 0 },
+      extraChargedPoisha: { type: Number, default: 0, min: 0 },
+      outstandingPoisha: { type: Number, default: 0, min: 0 },
+      finalizedAt: { type: Date, default: null },
+    },
     reviewId: { type: mongoose.Schema.Types.ObjectId, ref: 'Review', default: null },
 
     cancelledReason: { type: String, default: null },
@@ -134,6 +155,61 @@ const bookingSchema = new mongoose.Schema(
 bookingSchema.pre('save', function syncBlocking(next) {
   this.isBlocking = BLOCKING_STATUSES.includes(this.status);
   next();
+});
+
+/*
+ * Live status events: remember the status as loaded, and after a save that
+ * moved it, hand off to modules/notifications/bookingEvents (socket event to
+ * both parties + inbox notifications). Inside a transaction the hand-off waits
+ * until the session ends and only fires if the transaction committed, so an
+ * aborted or retried attempt never announces a status that did not stick.
+ */
+const COMMITTED_STATES = new Set(['TRANSACTION_COMMITTED', 'TRANSACTION_COMMITTED_EMPTY']);
+
+bookingSchema.post('init', function rememberStatus() {
+  this.$locals.loadedStatus = this.status;
+});
+
+bookingSchema.pre('save', function captureStatusChange(next) {
+  this.$locals.statusChange =
+    !this.isNew && this.isModified('status')
+      ? { from: this.$locals.loadedStatus || null, to: this.status }
+      : null;
+  next();
+});
+
+bookingSchema.post('save', function announceStatusChange(doc) {
+  const change = doc.$locals.statusChange;
+  doc.$locals.statusChange = null;
+  if (!change || change.from === change.to) return;
+  doc.$locals.loadedStatus = change.to;
+
+  const fire = () => {
+    // Lazy: the notifications module requires the models index.
+    require('../modules/notifications/bookingEvents').onBookingStatusChanged(doc, change.from, change.to);
+  };
+
+  const session = doc.$session();
+  if (!session || !session.inTransaction()) return fire();
+
+  const txn = session.transaction;
+  if (!session.$bookingEvents) {
+    session.$bookingEvents = [];
+    session.once('ended', () => {
+      const pending = session.$bookingEvents || [];
+      session.$bookingEvents = null;
+      const seen = new Set();
+      for (const p of pending.reverse()) {
+        // Only the attempt that committed; one event per booking (the latest).
+        // (driver's txn.isCommitted is also true for ABORTED, so check state)
+        if (p.txn !== session.transaction || !COMMITTED_STATES.has(p.txn.state)) continue;
+        if (seen.has(p.key)) continue;
+        seen.add(p.key);
+        p.fire();
+      }
+    });
+  }
+  session.$bookingEvents.push({ txn, key: String(doc._id), fire });
 });
 
 /* -------------------------------------------------------------- indexes --- */

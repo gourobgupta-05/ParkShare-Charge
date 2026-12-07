@@ -41,6 +41,10 @@ const env = {
   PAYMENT_PROVIDER: process.env.PAYMENT_PROVIDER || 'mock',
 };
 
+// Production refuses to start with missing, weak, shared or dev-default
+// secrets (config/secrets.js). Development behaviour is unchanged.
+require('./secrets').assertProductionSecrets(process.env);
+
 env.isProd = env.NODE_ENV === 'production';
 env.isDev = !env.isProd;
 

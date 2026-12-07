@@ -58,4 +58,16 @@ const setPublished = asyncHandler(async (req, res) => {
   return ok(res, data, data.isPublished ? 'Space is live' : 'Space unpublished');
 });
 
-module.exports = { getMine, saveDraft, uploadDocument, submit, listMySpaces, provision, setPublished };
+/** PATCH /api/host-verification/spaces/:propertyId/backup-power  { backupPower, backupType } */
+const setBackupPower = asyncHandler(async (req, res) => {
+  const data = await service.setBackupPower({
+    propertyId: req.params.propertyId,
+    hostId: req.userId,
+    role: req.user.role,
+    backupPower: req.body?.backupPower,
+    backupType: req.body?.backupType,
+  });
+  return ok(res, data, data.backupPower ? 'Backup power recorded' : 'Backup power removed');
+});
+
+module.exports = { getMine, saveDraft, uploadDocument, submit, listMySpaces, provision, setPublished, setBackupPower };

@@ -27,6 +27,7 @@ const EMPTY = {
   entranceLatitude: '', entranceLongitude: '', entranceInstructions: '',
   priceTaka: '80', totalSlots: '1',
   hasCharger: false, kw: '', connectorType: '', overheadTaka: '1.50',
+  backupPower: false, backupType: 'IPS',
 };
 
 export default function SpaceProvisionForm({ onCreated }) {
@@ -74,6 +75,8 @@ export default function SpaceProvisionForm({ onCreated }) {
               overheadPoishaPerKwh: Math.round(Number(form.overheadTaka || 0) * 100),
             }
           : {},
+        backupPower: form.backupPower,
+        backupType: form.backupPower ? form.backupType : null,
       });
       setMessage(t('spaceForm.created', { title: property.title }));
       setForm(EMPTY);
@@ -167,6 +170,34 @@ export default function SpaceProvisionForm({ onCreated }) {
                 step="0.10"
                 value={form.overheadTaka}
                 onChange={change}
+              />
+            </div>
+          )}
+
+          <label className="flex cursor-pointer items-center gap-3 rounded-lg border-1.5 border-line bg-surface p-4 hover:border-line-strong">
+            <input
+              type="checkbox"
+              className="h-5 w-5 accent-brand-primary"
+              checked={form.backupPower}
+              onChange={(e) => setForm((f) => ({ ...f, backupPower: e.target.checked }))}
+            />
+            <span className="flex flex-col">
+              <span className="text-body font-medium text-ink">{t('spaceForm.backupLabel')}</span>
+              <span className="text-caption text-ink-muted">{t('spaceForm.backupHint')}</span>
+            </span>
+          </label>
+
+          {form.backupPower && (
+            <div className="grid animate-rise-in gap-4 sm:grid-cols-3">
+              <Select
+                label={t('spaceForm.backupType')}
+                name="backupType"
+                value={form.backupType}
+                onChange={change}
+                options={[
+                  { value: 'IPS', label: t('spaceForm.ips') },
+                  { value: 'GENERATOR', label: t('spaceForm.generator') },
+                ]}
               />
             </div>
           )}

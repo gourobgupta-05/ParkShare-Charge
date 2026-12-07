@@ -247,7 +247,8 @@
     "pinAria": "{title}, {price} per hour",
     "plotAria": "{count} spaces plotted within {radius} km of the search centre",
     "noToken": "Distances to scale. A street map appears once a Mapbox token is set.",
-    "mapFailed": "The street map could not load. Distances are to scale."
+    "mapFailed": "The street map could not load. Distances are to scale.",
+    "backupPower": "Backup power"
   },
   "mallHours": {
     "outside": "Outside opening hours",
@@ -276,7 +277,9 @@
     "reviews": "Reviews",
     "holdBefore": "",
     "holdLink": "Sign in",
-    "holdAfter": " to hold a slot."
+    "holdAfter": " to hold a slot.",
+    "backupIps": "IPS backup",
+    "backupGenerator": "Generator backup"
   },
   "calendar": {
     "chooseDate": "Choose a date",
@@ -379,7 +382,16 @@
     "current": "Current",
     "delivered": "Delivered",
     "readings": "last {count} readings",
-    "readingOne": "last 1 reading"
+    "readingOne": "last 1 reading",
+    "outageTitle": "Load-shedding: charging paused",
+    "outageBody": "Grid power is off. Charging resumes automatically when it returns, and you're only billed for energy delivered.",
+    "backupTitleIps": "Load-shedding: running on IPS backup",
+    "backupTitleGenerator": "Load-shedding: running on generator",
+    "backupBody": "The grid is down, but this space has backup power, so charging continues.",
+    "simulateOutage": "Simulate load-shedding",
+    "restorePower": "Restore grid power",
+    "restored": "Grid power is back. Charging is ramping up again.",
+    "gridHint": "Demo control: cuts grid power to this charger."
   },
   "penalty": {
     "late": "Over your booked time",
@@ -502,7 +514,8 @@
       "DISCOUNT": "Promotional discount",
       "VAT": "VAT",
       "FEE": "Payment processing fee"
-    }
+    },
+    "estimatedKwh": "estimate {kwh} kWh"
   },
   "host": {
     "avail": {
@@ -565,7 +578,9 @@
       "publish": "Publish",
       "noCalendar": "No calendar yet.",
       "openIt": "Open it",
-      "beforePublish": "before publishing."
+      "beforePublish": "before publishing.",
+      "backupOn": "Backup power: on",
+      "backupOff": "Backup power: off"
     }
   },
   "admin": {
@@ -639,7 +654,22 @@
     "updated": "Profile updated",
     "changed": "Password changed",
     "paySaved": "Payment settings saved",
-    "signedIn": "Signed in as {email}, {role}"
+    "signedIn": "Signed in as {email}, {role}",
+    "pushStatus": {
+      "off": "Push is off. Alerts still appear under Notifications.",
+      "notConfigured": "Push isn't set up on this site yet. Every alert still appears under Notifications.",
+      "blocked": "This browser blocks notifications from ParkShare. Allow them in the site settings, then try again.",
+      "on": "Push is on for this browser.",
+      "notThisBrowser": "Push is on for your account, but not for this browser yet.",
+      "enable": "Enable on this browser"
+    },
+    "pushErrors": {
+      "NOT_CONFIGURED": "Push isn't set up on this site yet.",
+      "UNSUPPORTED": "This browser can't receive push notifications.",
+      "BLOCKED": "Notifications are blocked for this site.",
+      "NO_TOKEN": "This browser didn't return a push token. Try again.",
+      "FAILED": "Couldn't turn on push. In-app notifications still work."
+    }
   },
   "chatPage": {
     "title": "Messages",
@@ -688,6 +718,155 @@
     "create": "Create space",
     "noGps": "Could not read your location. Enter the coordinates manually.",
     "created": "“{title}” created. Open its calendar, then publish it.",
-    "selectConnector": "Select connector"
+    "selectConnector": "Select connector",
+    "backupLabel": "This space keeps power during load-shedding",
+    "backupHint": "Spaces with backup keep charging during grid outages and appear under the Backup power filter.",
+    "backupType": "Backup source",
+    "ips": "IPS",
+    "generator": "Generator"
+  },
+  "metering": {
+    "title": "Charging billed by actual use",
+    "subtitle": "The amount held at booking was an estimate. This is what the charger actually delivered.",
+    "estimatedKwh": "Estimated energy",
+    "actualKwh": "Metered energy",
+    "kwh": "{kwh} kWh",
+    "held": "Held at booking",
+    "final": "Final charge",
+    "refunded": "{amount} returned to the wallet",
+    "extra": "{amount} extra taken from the wallet",
+    "exact": "The estimate matched the metered energy exactly.",
+    "owedTitle": "{amount} still owed",
+    "owedBody": "The wallet didn't have enough to cover the extra energy. Pay it to book again.",
+    "pay": "Pay {amount} from wallet",
+    "paid": "Paid. You can book again."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "desc": "Bookings, payments, charging and messages, newest first.",
+    "bell": "Notifications",
+    "bellUnread": "Notifications, {count} unread",
+    "markAll": "Mark all as read",
+    "filterLabel": "Show",
+    "filters": {
+      "all": "All",
+      "unread": "Unread"
+    },
+    "loading": "Loading notifications",
+    "empty": "No notifications yet",
+    "emptyUnread": "You're all caught up",
+    "emptyBody": "Booking updates, payments, charging alerts and messages will appear here.",
+    "loadMore": "Show older",
+    "unread": "Unread",
+    "types": {
+      "BOOKING": "Booking",
+      "PAYMENT": "Payment",
+      "CHAT": "Message",
+      "PENALTY": "Penalty",
+      "VERIFICATION": "Verification",
+      "SYSTEM": "Charging"
+    },
+    "msg": {
+      "booking": {
+        "CONFIRMED": {
+          "driver": {
+            "title": "Booking confirmed",
+            "body": "Your payment is held safely in escrow until the session ends."
+          },
+          "host": {
+            "title": "New booking",
+            "body": "A driver booked your space. The payment is held in escrow."
+          }
+        },
+        "EN_ROUTE": {
+          "host": {
+            "title": "Driver is on the way",
+            "body": "The driver started navigation to your space."
+          }
+        },
+        "CANCELLED": {
+          "driver": {
+            "title": "Booking cancelled",
+            "body": "This booking was cancelled. Any refund goes back to your wallet."
+          },
+          "host": {
+            "title": "Booking cancelled",
+            "body": "A booking for your space was cancelled. The slot is free again."
+          }
+        },
+        "EXPIRED": {
+          "driver": {
+            "title": "Booking expired",
+            "body": "The slot was released because payment was not completed in time."
+          }
+        },
+        "DISPUTED": {
+          "driver": {
+            "title": "Dispute opened",
+            "body": "The payment stays in escrow while an admin reviews this booking."
+          },
+          "host": {
+            "title": "Dispute opened",
+            "body": "The payment stays in escrow while an admin reviews this booking."
+          }
+        }
+      },
+      "chat": {
+        "fromHost": {
+          "title": "New message from your host",
+          "body": "Open the conversation to read and reply.",
+          "bodyMany": "{count} unread messages in this conversation"
+        },
+        "fromDriver": {
+          "title": "New message from your driver",
+          "body": "Open the conversation to read and reply.",
+          "bodyMany": "{count} unread messages in this conversation"
+        }
+      },
+      "refund": {
+        "title": "Refund sent to your wallet",
+        "body": "{amount} was returned from escrow to your wallet."
+      },
+      "metered": {
+        "refund": {
+          "title": "Charging billed by actual use",
+          "body": "{amount} returned to your wallet — you used {kwh} kWh."
+        },
+        "owed": {
+          "title": "Charging billed by actual use",
+          "body": "You used {kwh} kWh. {amount} is still owed — pay it from the booking page."
+        },
+        "extra": {
+          "title": "Charging billed by actual use",
+          "body": "You used {kwh} kWh. {amount} extra was taken from your wallet."
+        },
+        "exact": {
+          "title": "Charging billed by actual use",
+          "body": "You used {kwh} kWh — the estimate was exact."
+        }
+      },
+      "grid": {
+        "outage": {
+          "title": "Load-shedding: charging paused",
+          "body": "The grid is down at {space}. Charging resumes automatically when power returns; you are only billed for energy delivered."
+        },
+        "backupIps": {
+          "title": "Load-shedding: running on backup power",
+          "body": "The grid is down at {space}, but its IPS keeps the charger running."
+        },
+        "backupGenerator": {
+          "title": "Load-shedding: running on backup power",
+          "body": "The grid is down at {space}, but its generator keeps the charger running."
+        },
+        "restored": {
+          "title": "Power restored",
+          "body": "Grid power is back at {space}."
+        },
+        "restoredResumed": {
+          "title": "Power restored",
+          "body": "Grid power is back at {space}. Charging has resumed."
+        }
+      }
+    }
   }
 }

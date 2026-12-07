@@ -17,7 +17,7 @@ import Money from '@/components/ui/Money';
 import EmptyState from '@/components/ui/EmptyState';
 import { cn } from '@/lib/formatters';
 import SpaceProvisionForm from '@/features/host-verification/components/SpaceProvisionForm';
-import { listMySpaces, setPublished, getMine } from '@/features/host-verification/api/hostVerification.api';
+import { listMySpaces, setPublished, getMine, setBackupPower } from '@/features/host-verification/api/hostVerification.api';
 import { useLanguage } from '@/i18n/LanguageProvider';
 
 function SpacesScreen() {
@@ -46,6 +46,19 @@ function SpacesScreen() {
     setError(null);
     try {
       await setPublished(space._id, !space.isPublished);
+      load();
+    } catch (err) {
+      setError(err.details ? Object.values(err.details)[0] : err.message);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function toggleBackup(space) {
+    setBusyId(`backup-${space._id}`);
+    setError(null);
+    try {
+      await setBackupPower(space._id, !space.backupPower, space.backupType || 'IPS');
       load();
     } catch (err) {
       setError(err.details ? Object.values(err.details)[0] : err.message);
@@ -114,6 +127,19 @@ function SpacesScreen() {
                             <span className="numeric">{s.chargerSpec?.kw ?? '—'} kW</span>
                           </span>
                         )}
+                        <button
+                          type="button"
+                          aria-pressed={Boolean(s.backupPower)}
+                          disabled={busyId === `backup-${s._id}`}
+                          onClick={() => toggleBackup(s)}
+                          className={
+                            s.backupPower
+                              ? 'rounded-full bg-info-subtle px-2.5 py-1 text-caption font-medium text-info-fg disabled:opacity-60'
+                              : 'rounded-full border border-line px-2.5 py-1 text-caption text-ink-muted hover:border-line-strong disabled:opacity-60'
+                          }
+                        >
+                          {s.backupPower ? t('host.spaces.backupOn') : t('host.spaces.backupOff')}
+                        </button>
                       </div>
                       {!s.hasAvailability && (
                         <p className="text-caption text-warning-fg">

@@ -97,6 +97,63 @@ function splitByPeriod(startAt, endAt, slabs) {
 }
 
 /**
+ * Splits METERED energy across slabs using the saved telemetry.
+ * Pure function. Each saved reading carries the running total
+ * (cumulativeKwh), so the energy delivered since the previous reading is
+ * charged at the slab of that reading's timestamp. Energy after the last
+ * saved reading (readings are saved every Nth tick) goes to the slab of the
+ * session end. With no readings at all, the total is spread evenly over the
+ * charging window — the same simplification the estimate uses.
+ *
+ * @param {object} p
+ * @param {Array<{ts: Date, cumulativeKwh: number}>} p.readings - any order
+ * @param {number} p.totalKwh   - final session total
+ * @param {Array}  p.slabs
+ * @param {Date}   p.startedAt
+ * @param {Date}   p.endedAt
+ * @returns {Array<{period, poishaPerKwh, label, kwh}>}
+ */
+function meterKwhBySlab({ readings = [], totalKwh = 0, slabs, startedAt, endedAt }) {
+  const buckets = new Map();
+  const add = (instant, kwh) => {
+    if (!(kwh > 0)) return;
+    const hour = Math.floor(T.toDhakaMinutes(new Date(instant)) / 60);
+    const slab = slabForHour(slabs, hour);
+    const period = slab?.period || TARIFF_PERIOD.STANDARD;
+    const rate = slab?.poishaPerKwh ?? 0;
+    const key = `${period}:${rate}`;
+    const b = buckets.get(key) || { period, poishaPerKwh: rate, label: slab?.label || null, kwh: 0 };
+    b.kwh += kwh;
+    buckets.set(key, b);
+  };
+
+  const total = Math.max(Number(totalKwh) || 0, 0);
+  const sorted = [...readings]
+    .filter((r) => r && r.ts && Number.isFinite(Number(r.cumulativeKwh)))
+    .sort((a, b) => new Date(a.ts) - new Date(b.ts));
+
+  if (sorted.length && total > 0) {
+    let previous = 0;
+    for (const r of sorted) {
+      const cumulative = Math.min(Number(r.cumulativeKwh), total);
+      add(r.ts, cumulative - previous);
+      previous = Math.max(previous, cumulative);
+    }
+    add(endedAt || sorted[sorted.length - 1].ts, total - previous);
+  } else if (total > 0 && startedAt && endedAt && endedAt > startedAt) {
+    const { totalMinutes, buckets: window } = splitByPeriod(new Date(startedAt), new Date(endedAt), slabs);
+    window.forEach((w) => {
+      const key = `${w.period}:${w.poishaPerKwh}`;
+      buckets.set(key, { period: w.period, poishaPerKwh: w.poishaPerKwh, label: w.label, kwh: (total * w.minutes) / totalMinutes });
+    });
+  } else if (total > 0) {
+    add(endedAt || startedAt || new Date(), total);
+  }
+
+  return [...buckets.values()].map((b) => ({ ...b, kwh: Number(b.kwh.toFixed(3)) }));
+}
+
+/**
  * The full price breakdown.
  *
  * @param {object} p
@@ -104,29 +161,45 @@ function splitByPeriod(startAt, endAt, slabs) {
  * @param {Date}   p.startAt
  * @param {Date}   p.endAt
  * @param {number} [p.kwh]      - measured energy; omit to estimate from charger kW
+ * @param {Array}  [p.meteredBuckets] - from meterKwhBySlab(); when given, energy
+ *                                      is billed per metered slab instead of spread
+ * @param {number} [p.fixedBasePoisha] - reuse an already-agreed parking fee
  * @param {number} [p.promoDiscountPoisha]
  * @param {object} p.rates      - from getActiveRates()
  * @param {object} p.config     - PlatformConfig document
  */
-function calculate({ property, startAt, endAt, kwh, promoDiscountPoisha = 0, rates, config }) {
+function calculate({
+  property, startAt, endAt, kwh, promoDiscountPoisha = 0, rates, config, meteredBuckets = null, fixedBasePoisha = null,
+}) {
   const { totalMinutes, buckets } = splitByPeriod(startAt, endAt, rates.slabs);
   const hours = totalMinutes / 60;
 
   /* -------------------------------------------------------- parking fee -- */
-  const basePoisha = Math.ceil((property.pricePerHourPoisha * totalMinutes) / 60);
+  // fixedBasePoisha freezes the parking fee that was agreed at payment time, so a
+  // host changing their hourly price later cannot alter a finished booking.
+  const basePoisha = Number.isInteger(fixedBasePoisha) && fixedBasePoisha >= 0
+    ? fixedBasePoisha
+    : Math.ceil((property.pricePerHourPoisha * totalMinutes) / 60);
 
   /* ------------------------------------------------------------- energy -- */
   const chargerKw = property.chargerSpec?.kw || 0;
   const overheadPoishaPerKwh = property.chargerSpec?.overheadPoishaPerKwh || 0;
   const multiplier = config?.tariffMultiplier ?? 1;
 
+  const isMetered = Array.isArray(meteredBuckets);
+
   // Measured energy wins; otherwise assume the charger runs at its rated kW.
-  const estimatedKwh = Number.isFinite(kwh) ? Number(kwh) : Number((chargerKw * hours).toFixed(3));
+  const estimatedKwh = isMetered
+    ? Number(meteredBuckets.reduce((sum, b) => sum + (Number(b.kwh) || 0), 0).toFixed(3))
+    : Number.isFinite(kwh)
+      ? Number(kwh)
+      : Number((chargerKw * hours).toFixed(3));
 
   let energyPoisha = 0;
-  const periodLines = buckets.map((b) => {
-    const share = totalMinutes ? b.minutes / totalMinutes : 0;
-    const periodKwh = Number((estimatedKwh * share).toFixed(3));
+  const sourceBuckets = isMetered ? meteredBuckets : buckets;
+  const periodLines = sourceBuckets.map((b) => {
+    const share = !isMetered && totalMinutes ? b.minutes / totalMinutes : 0;
+    const periodKwh = isMetered ? Number(Number(b.kwh).toFixed(3)) : Number((estimatedKwh * share).toFixed(3));
     const effectiveRate = Math.ceil((b.poishaPerKwh + overheadPoishaPerKwh) * multiplier);
     const linePoisha = Math.ceil(periodKwh * effectiveRate);
     energyPoisha += linePoisha;
@@ -134,8 +207,8 @@ function calculate({ property, startAt, endAt, kwh, promoDiscountPoisha = 0, rat
     return {
       period: b.period,
       label: b.label,
-      minutes: b.minutes,
-      hours: Number((b.minutes / 60).toFixed(2)),
+      minutes: b.minutes ?? null,
+      hours: b.minutes != null ? Number((b.minutes / 60).toFixed(2)) : null,
       kwh: periodKwh,
       bercPoishaPerKwh: b.poishaPerKwh,
       overheadPoishaPerKwh,
@@ -162,6 +235,7 @@ function calculate({ property, startAt, endAt, kwh, promoDiscountPoisha = 0, rat
     rateSource: rates.source,
     durationMinutes: totalMinutes,
     estimatedKwh: property.hasCharger ? estimatedKwh : 0,
+    isMetered,
     chargerKw,
     periods: property.hasCharger ? periodLines : [],
     basePoisha,
@@ -254,48 +328,14 @@ async function priceBooking({ bookingId, actorId, role, kwh }) {
 }
 
 /**
- * Post-session settlement of the energy portion against measured kWh.
- * Writes the cost back onto the Session document's [GG]-owned fields.
+ * Bills a finished charging session on its metered kWh and reconciles the
+ * escrow (refund or extra charge). Kept under its original name so existing
+ * callers keep working; the logic lives in meteredBilling.service.js.
  */
-async function finalizeSession(bookingId) {
-  const booking = await Booking.findById(bookingId).lean();
-  if (!booking) throw ApiError.notFound('That booking no longer exists');
-
-  const session = await Session.findOne({ bookingId });
-  if (!session) throw ApiError.notFound('No charging session was recorded for this booking');
-
-  const property = await Property.findById(booking.propertyId)
-    .select('pricePerHourPoisha hasCharger chargerSpec')
-    .lean();
-
-  const [rates, config] = await Promise.all([getActiveRates(), PlatformConfig.current()]);
-  const startAt = session.startedAt || booking.startAt;
-  const endAt = session.endedAt || booking.endAt;
-
-  const breakdown = calculate({
-    property,
-    startAt,
-    endAt,
-    kwh: session.totalKwh,
-    rates,
-    config,
-  });
-
-  const kwhByPeriod = {
-    [TARIFF_PERIOD.OFF_PEAK]: 0,
-    [TARIFF_PERIOD.STANDARD]: 0,
-    [TARIFF_PERIOD.PEAK]: 0,
-  };
-  breakdown.periods.forEach((p) => {
-    kwhByPeriod[p.period] = Number((kwhByPeriod[p.period] + p.kwh).toFixed(3));
-  });
-
-  session.kwhByPeriod = kwhByPeriod;
-  session.energyCostPoisha = breakdown.energyPoisha;
-  session.tariffBreakdown = { rateVersion: breakdown.rateVersion, periods: breakdown.periods };
-  await session.save();
-
-  return { bookingId, sessionId: session._id, energyCostPoisha: breakdown.energyPoisha, kwhByPeriod, breakdown };
+async function finalizeSession(bookingId, actor = {}) {
+  // Lazy: meteredBilling.service imports this module.
+  const { finalizeMeteredBilling } = require('./meteredBilling.service');
+  return finalizeMeteredBilling({ bookingId, trigger: 'MANUAL', userId: actor.userId, role: actor.role });
 }
 
 /* ------------------------------------------------------------------------ */
@@ -351,6 +391,7 @@ async function setMultiplier({ multiplier, adminId }) {
 module.exports = {
   getActiveRates,
   splitByPeriod,
+  meterKwhBySlab,
   calculate,
   estimate,
   priceBooking,

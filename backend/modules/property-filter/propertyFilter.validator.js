@@ -30,6 +30,7 @@ function parseListQuery(q = {}) {
   return {
     propertyType: normaliseType(q.propertyType),
     hasCharger: q.hasCharger === 'true' ? true : q.hasCharger === 'false' ? false : undefined,
+    backupPower: q.backupPower === 'true' ? true : undefined,
     search: q.search ? String(q.search).trim().slice(0, 80) : undefined,
     page,
     limit,

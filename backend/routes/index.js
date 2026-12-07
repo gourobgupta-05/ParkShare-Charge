@@ -38,4 +38,7 @@ router.use('/host-verification', require('../modules/host-verification/hostVerif
 router.use('/payout', require('../modules/payout/payout.routes'));
 router.use('/penalty', require('../modules/penalty/penalty.routes'));
 
+/* ------------------------------------------- shared: in-app notifications */
+router.use('/notifications', require('../modules/notifications/notification.routes'));
+
 module.exports = router;

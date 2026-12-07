@@ -32,6 +32,7 @@ export default function FilterBar({ filters, onChange, onReset }) {
 
   const hasActiveFilters =
     filters.hasCharger !== undefined ||
+    filters.backupPower !== undefined ||
     filters.connectorType !== undefined ||
     filters.maxPricePoisha !== undefined ||
     filters.sort !== 'distance';
@@ -50,6 +51,20 @@ export default function FilterBar({ filters, onChange, onReset }) {
           )}
         >
           ⚡ {t('search.evCharging')}
+        </button>
+
+        <button
+          type="button"
+          aria-pressed={Boolean(filters.backupPower)}
+          onClick={() => onChange({ backupPower: filters.backupPower ? undefined : true })}
+          className={cn(
+            'rounded-full border px-3 py-1.5 text-caption font-medium transition-colors duration-fast',
+            filters.backupPower
+              ? 'border-brand-primary bg-brand-primary-subtle text-ink-brand'
+              : 'border-line text-ink-muted hover:border-line-strong'
+          )}
+        >
+          {t('search.backupPower')}
         </button>
 
         {options?.connectorTypes?.length > 0 && (

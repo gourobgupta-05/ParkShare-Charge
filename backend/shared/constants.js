@@ -226,6 +226,7 @@ const SOCKET_EVENTS = Object.freeze({
   IOT_READING: 'iot:reading',
   IOT_SHUTDOWN: 'iot:shutdown',
   IOT_FAULT: 'iot:fault',
+  IOT_GRID: 'iot:grid', // load-shedding outage / restore
   CHAT_JOIN: 'chat:join',
   CHAT_MESSAGE: 'chat:message',
   CHAT_TYPING: 'chat:typing',

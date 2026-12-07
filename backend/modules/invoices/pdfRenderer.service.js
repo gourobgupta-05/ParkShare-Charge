@@ -137,12 +137,16 @@ function drawParties(doc, invoice) {
     .fontSize(sizes.caption)
     .fillColor(colors.inkMuted)
     .text(
-      `Session: ${dhakaDateTime(invoice.periodStart)} to ${dhakaDateTime(invoice.periodEnd)}   (Asia/Dhaka)` +
-        (invoice.totalKwh ? `      Energy metered: ${invoice.totalKwh.toFixed(2)} kWh` : '') +
-        (invoice.tariffVersion ? `      BERC rates: ${invoice.tariffVersion}` : ''),
+      `Session: ${dhakaDateTime(invoice.periodStart)} to ${dhakaDateTime(invoice.periodEnd)}   (Asia/Dhaka)`,
       margin + 10,
-      stripTop + 11
+      stripTop + 6
     );
+  // Second line: metered vs estimated energy — too long to share the first.
+  const energyLine =
+    (invoice.totalKwh ? `Energy metered: ${invoice.totalKwh.toFixed(2)} kWh` : '') +
+    (invoice.estimatedKwh ? ` (estimated ${Number(invoice.estimatedKwh).toFixed(2)} kWh)` : '') +
+    (invoice.tariffVersion ? `      BERC rates: ${invoice.tariffVersion}` : '');
+  if (energyLine) doc.text(energyLine, margin + 10, stripTop + 17);
 
   return stripTop + 48;
 }
@@ -241,7 +245,8 @@ function drawEnergyBreakdown(doc, breakdown, startY) {
     doc.font(fonts.body).fontSize(sizes.caption).fillColor(colors.ink);
     doc.text(p.period.replace(/_/g, '-'), margin, y);
     doc.font(fonts.mono);
-    doc.text(`${p.hours} h`, 150, y);
+    // Metered lines are bucketed by reading time, so they carry no duration.
+    doc.text(p.hours != null ? `${p.hours} h` : 'metered', 150, y);
     doc.text(`${Number(p.kwh).toFixed(2)} kWh`, 250, y);
     doc.text(formatPoisha(p.effectivePoishaPerKwh), 330, y);
     doc.text(formatPoisha(p.linePoisha), columns.amount, y, {

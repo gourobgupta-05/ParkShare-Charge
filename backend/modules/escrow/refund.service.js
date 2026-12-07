@@ -13,7 +13,7 @@ const ApiError = require('../../utils/ApiError');
 const logger = require('../../utils/logger');
 const { formatPoisha } = require('../../utils/money');
 const {
-  BOOKING_STATUS, ESCROW_STATUS, LEDGER_TYPE, ERROR_CODES,
+  BOOKING_STATUS, ESCROW_STATUS, LEDGER_TYPE, ERROR_CODES, NOTIFICATION_TYPE,
 } = require('../../shared/constants');
 const { PLATFORM_ESCROW_ACCOUNT, walletAccount } = require('./escrowHold.transaction');
 
@@ -30,6 +30,7 @@ const { PLATFORM_ESCROW_ACCOUNT, walletAccount } = require('./escrowHold.transac
 async function refund({ bookingId, actorId, isAdmin = false, amountPoisha, reason, nextStatus }) {
   const session = await mongoose.startSession();
   let result;
+  let refundedDriverId = null;
 
   try {
     await session.withTransaction(async () => {
@@ -133,6 +134,7 @@ async function refund({ bookingId, actorId, isAdmin = false, amountPoisha, reaso
       }
       await booking.save({ session });
 
+      refundedDriverId = booking.driverId;
       result = {
         bookingId: booking._id,
         refundedPoisha: refundPoisha,
@@ -147,6 +149,24 @@ async function refund({ bookingId, actorId, isAdmin = false, amountPoisha, reaso
   }
 
   logger.info(`[escrow] refunded ${formatPoisha(result.refundedPoisha)} on booking ${result.bookingId}`);
+
+  // After commit: tell the driver the money is back in their wallet.
+  if (refundedDriverId && result.refundedPoisha > 0) {
+    require('../penalty/notify.service')
+      .notify({
+        userId: refundedDriverId,
+        type: NOTIFICATION_TYPE.PAYMENT,
+        title: 'Refund sent to your wallet',
+        body: `${formatPoisha(result.refundedPoisha)} was returned from escrow to your wallet.`,
+        deepLink: `/bookings/${result.bookingId}`,
+        meta: {
+          bookingId: String(result.bookingId),
+          refundedPoisha: result.refundedPoisha,
+          i18n: { key: 'refund', vars: { amount: formatPoisha(result.refundedPoisha) } },
+        },
+      })
+      .catch((err) => logger.warn(`[escrow] refund notification failed: ${err.message}`));
+  }
   return result;
 }
 

@@ -1,6 +1,6 @@
 'use client';
 /** 🔒 Profile & access management — Common Feature 2. Every role uses this. */
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
@@ -11,6 +11,8 @@ import Alert from '@/components/ui/Alert';
 import Card, { CardHeader, CardBody } from '@/components/ui/Card';
 import { ROLES } from '@/lib/constants';
 import PageHeader from '@/components/ui/PageHeader';
+import usePushToken from '@/features/penalty/hooks/usePushToken';
+import PushStatus from '@/features/notifications/components/PushStatus';
 import { useLanguage } from '@/i18n/LanguageProvider';
 
 function ProfileScreen() {
@@ -19,6 +21,7 @@ function ProfileScreen() {
   const [profile, setProfile] = useState({ name: user.name, phone: user.phone });
   const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '' });
   const [prefs, setPrefs] = useState(user.notificationPrefs);
+  const push = usePushToken();
   const [payment, setPayment] = useState({
     preferredPaymentMethod: user.preferredPaymentMethod || 'WALLET',
     payoutType: user.payoutChannel?.type || '',
@@ -76,6 +79,14 @@ function ProfileScreen() {
       const data = await api.patch('/profile/preferences', { notificationPrefs: next });
       setUser(data.user);
     } catch (err) { setError(err.message); }
+  }
+
+  // Push is per browser: turning it on asks permission and registers this
+  // device; turning it off removes this device's token from the account.
+  async function togglePush(on) {
+    await savePrefs({ ...prefs, push: on });
+    if (on && push.isConfigured) await push.register();
+    if (!on) await push.unregister();
   }
 
   return (
@@ -177,7 +188,8 @@ function ProfileScreen() {
             { key: 'sms', label: 'SMS', hint: t('profile.smsHint') },
             { key: 'email', label: 'Email', hint: t('profile.emailHint') },
           ].map((row) => (
-            <label key={row.key} className="flex cursor-pointer items-start justify-between gap-4 rounded-lg border-1.5 border-line p-3 hover:border-line-strong">
+            <Fragment key={row.key}>
+            <label className="flex cursor-pointer items-start justify-between gap-4 rounded-lg border-1.5 border-line p-3 hover:border-line-strong">
               <span>
                 <span className="block text-body text-ink">{row.label}</span>
                 <span className="block text-caption text-ink-muted">{row.hint}</span>
@@ -186,9 +198,16 @@ function ProfileScreen() {
                 type="checkbox"
                 className="mt-1 h-5 w-5 accent-brand-primary"
                 checked={Boolean(prefs[row.key])}
-                onChange={(e) => savePrefs({ ...prefs, [row.key]: e.target.checked })}
+                onChange={(e) =>
+                  row.key === 'push'
+                    ? togglePush(e.target.checked)
+                    : savePrefs({ ...prefs, [row.key]: e.target.checked })
+                }
+                disabled={row.key === 'push' && push.isBusy}
               />
             </label>
+            {row.key === 'push' && <PushStatus push={push} enabled={Boolean(prefs.push)} />}
+            </Fragment>
           ))}
         </CardBody>
       </Card>

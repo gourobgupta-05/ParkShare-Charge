@@ -28,6 +28,11 @@ const FAULT_PROBABILITY = Number(process.env.IOT_FAULT_PROBABILITY) || 0.01;
 const RETENTION_HOURS = Number(process.env.IOT_READING_RETENTION_HOURS) || 48;
 const PERSIST_EVERY = Math.max(Number(process.env.IOT_PERSIST_EVERY_TICKS) || 5, 1);
 const BASE_SEED = Number(process.env.IOT_SIM_SEED) || 471;
+// Chance per tick of a random load-shedding event. 0 (off) unless set, so the
+// demo stays deterministic; outages are normally triggered from the UI.
+const OUTAGE_PROBABILITY = Math.min(Math.max(Number(process.env.IOT_OUTAGE_PROBABILITY) || 0, 0), 1);
+// IPS / generator output sits a little below grid voltage.
+const BACKUP_VOLTAGE_DROP = 6;
 
 /** Deterministic PRNG — same seed, same demo, every time. */
 function mulberry32(seed) {
@@ -78,7 +83,8 @@ function nextReading(state) {
   state.voltage += (rand() - 0.5) * 1.6;
   state.voltage = Math.min(Math.max(state.voltage, NOMINAL_VOLTAGE - 12), NOMINAL_VOLTAGE + 8);
   const sag = (kw / Math.max(state.maxKw, 1)) * 4;
-  const voltage = Number((state.voltage - sag).toFixed(1));
+  const backupDrop = state.onBackup ? BACKUP_VOLTAGE_DROP : 0;
+  const voltage = Number((state.voltage - sag - backupDrop).toFixed(1));
 
   const current = voltage > 0 ? Number(((kw * 1000) / voltage).toFixed(2)) : 0;
 
@@ -103,6 +109,7 @@ function nextReading(state) {
     temperatureC: Number((28 + soc * 12 + rand() * 2).toFixed(1)),
     faultCode,
     socPercent: Number((soc * 100).toFixed(1)),
+    powerSource: state.onBackup ? 'BACKUP' : 'GRID',
     isSimulated: true,
   };
 }
@@ -120,6 +127,7 @@ async function persist(state, reading) {
       cumulativeKwh: reading.cumulativeKwh,
       temperatureC: reading.temperatureC,
       faultCode: reading.faultCode,
+      powerSource: reading.powerSource || 'GRID',
       expiresAt: new Date(Date.now() + RETENTION_HOURS * 3600000),
     });
 
@@ -157,6 +165,16 @@ async function tick(sessionId) {
 
   if (state.tick % PERSIST_EVERY === 0) await persist(state, reading);
 
+  // Optional random load-shedding (off by default). Only draws from the PRNG
+  // when enabled, so the default demo sequence is unchanged.
+  if (OUTAGE_PROBABILITY > 0 && !state.onBackup && state.rand() < OUTAGE_PROBABILITY) {
+    const { triggerOutage } = require('./gridOutage.service'); // lazy: it imports this module
+    triggerOutage({ sessionId, source: 'RANDOM' }).catch((err) =>
+      logger.warn(`[iot] random outage failed for ${sessionId}: ${err.message}`)
+    );
+    return;
+  }
+
   // Stop on a full charge so the ticker does not run forever.
   if (reading.socPercent >= 99.9) {
     logger.info(`[iot] session ${sessionId} reached full charge, stopping broker`);
@@ -172,7 +190,7 @@ async function start({ sessionId, bookingId, maxKw, batteryKwh }) {
   const key = String(sessionId);
   if (tickers.has(key)) return tickers.get(key);
 
-  const session = await Session.findById(sessionId).select('totalKwh peakKw').lean();
+  const session = await Session.findById(sessionId).select('totalKwh peakKw outage').lean();
 
   const state = {
     sessionId: key,
@@ -186,6 +204,7 @@ async function start({ sessionId, bookingId, maxKw, batteryKwh }) {
     voltage: NOMINAL_VOLTAGE,
     voltageSum: 0,
     faults: 0,
+    onBackup: Boolean(session?.outage?.active && session?.outage?.onBackup),
     startedAt: new Date(),
   };
 
@@ -200,7 +219,7 @@ async function start({ sessionId, bookingId, maxKw, batteryKwh }) {
 }
 
 /** Stops the ticker and flushes the final totals. */
-async function stop(sessionId, { reason = 'STOPPED', status = SESSION_STATUS.STOPPED } = {}) {
+async function stop(sessionId, { reason = 'STOPPED', status = SESSION_STATUS.STOPPED, skipBilling = false } = {}) {
   const key = String(sessionId);
   const state = tickers.get(key);
   if (state) {
@@ -228,12 +247,43 @@ async function stop(sessionId, { reason = 'STOPPED', status = SESSION_STATUS.STO
     );
   }
 
-  emit(SOCKET_EVENTS.IOT_SHUTDOWN, key, { sessionId: key, reason, status, at: new Date() });
+  // A STOPPED session is final (it cannot be restarted), so bill the metered
+  // kWh now — before announcing the shutdown, so a client that refreshes on
+  // iot:shutdown already sees the adjustment. Pausing never bills.
+  let billing = null;
+  if (status === SESSION_STATUS.STOPPED && !skipBilling) {
+    try {
+      const session = await Session.findById(key).select('bookingId').lean();
+      if (session) {
+        // Lazy: the billing service stops live sessions through this module.
+        const { finalizeMeteredBilling } = require('../tariff/meteredBilling.service');
+        billing = await finalizeMeteredBilling({ bookingId: session.bookingId, trigger: `STOP:${reason}` });
+      }
+    } catch (err) {
+      // Settlement re-runs billing, so a failure here is recoverable.
+      logger.warn(`[iot] metered billing deferred for session ${key}: ${err.message}`);
+    }
+  }
+
+  emit(SOCKET_EVENTS.IOT_SHUTDOWN, key, {
+    sessionId: key,
+    reason,
+    status,
+    at: new Date(),
+    billed: Boolean(billing?.adjustment),
+  });
   logger.info(`[iot] broker stopped for session ${key} (${reason})`);
   return { sessionId: key, stopped: true, reason };
 }
 
 const isRunning = (sessionId) => tickers.has(String(sessionId));
+
+/** Switches a running ticker to or from backup power (IPS / generator). */
+function setBackup(sessionId, onBackup) {
+  const state = tickers.get(String(sessionId));
+  if (state) state.onBackup = Boolean(onBackup);
+  return Boolean(state);
+}
 
 const activeSessions = () =>
   [...tickers.values()].map((s) => ({
@@ -277,6 +327,8 @@ async function resumeOnBoot() {
 }
 
 module.exports = {
+  setBackup,
+  emit,
   start,
   stop,
   tick,

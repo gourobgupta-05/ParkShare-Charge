@@ -28,5 +28,6 @@ router.post('/submit', ctrl.submit);
 router.get('/spaces', ctrl.listMySpaces);
 router.post('/spaces', ctrl.provision);
 router.patch('/spaces/:propertyId/publish', ctrl.setPublished);
+router.patch('/spaces/:propertyId/backup-power', ctrl.setBackupPower);
 
 module.exports = router;

@@ -9,20 +9,20 @@
  * design system, used here because this is the one component that is live
  * energy data.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Button from '@/components/ui/Button';
 import Alert from '@/components/ui/Alert';
 import Spinner from '@/components/ui/Spinner';
 import { BOOKING_STATUS } from '@/lib/constants';
 import { cn } from '@/lib/formatters';
 import useIotSocket from '../hooks/useIotSocket';
-import { getSession, startSession } from '../api/iot.api';
+import { getSession, startSession, triggerGridOutage, restoreGridPower } from '../api/iot.api';
 import LivePowerChart from './LivePowerChart';
 import VoltageGauge from './VoltageGauge';
 import RemoteShutdownButton from './RemoteShutdownButton';
 import { useLanguage } from '@/i18n/LanguageProvider';
 
-export default function ChargingSessionPanel({ booking }) {
+export default function ChargingSessionPanel({ booking, onStopped }) {
   const { t } = useLanguage();
   const [session, setSession] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -46,8 +46,45 @@ export default function ChargingSessionPanel({ booking }) {
     load();
   }, [load]);
 
-  const { readings, latest, isConnected, isRunning, fault, error: socketError, requestShutdown } =
+  const { readings, latest, isConnected, isRunning, fault, grid, setGrid, error: socketError, requestShutdown } =
     useIotSocket({ sessionId: session?._id, bookingId: booking._id, enabled: Boolean(session) });
+
+  /* ------------------------------------------------------- load-shedding */
+  const [gridBusy, setGridBusy] = useState(false);
+  const [restored, setRestored] = useState(false);
+  const outage = grid || session?.outage || null;
+  const outageActive = Boolean(outage?.active);
+  const onBackup = outageActive && Boolean(outage?.onBackup);
+  const backupType = grid?.backupType || booking.propertyId?.backupType || null;
+  const canControlGrid = Boolean(session) && session.status !== 'STOPPED';
+
+  async function toggleGrid() {
+    setGridBusy(true);
+    setError(null);
+    setRestored(false);
+    try {
+      if (outageActive) {
+        const data = await restoreGridPower(session._id);
+        setGrid({ active: false, onBackup: false, backupType: null });
+        setRestored(Boolean(data?.charging));
+      } else {
+        const data = await triggerGridOutage(session._id);
+        setGrid({ active: true, onBackup: Boolean(data?.onBackup), backupType: data?.backupType || null });
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setGridBusy(false);
+    }
+  }
+
+  // When the meter stops, the backend bills the actual kWh before announcing
+  // the shutdown, so the parent can refresh and show the adjustment.
+  const wasRunning = useRef(false);
+  useEffect(() => {
+    if (wasRunning.current && !isRunning) onStopped?.();
+    wasRunning.current = isRunning;
+  }, [isRunning, onStopped]);
 
   async function begin() {
     setStarting(true);
@@ -140,7 +177,34 @@ export default function ChargingSessionPanel({ booking }) {
               ))}
             </div>
 
-            <LivePowerChart readings={readings} isRunning={isRunning} metric={metric} />
+            <div className="relative">
+              <LivePowerChart readings={readings} isRunning={isRunning} metric={metric} />
+              {outageActive && (
+                <div className="absolute inset-x-2 top-2" role="status">
+                  <Alert
+                    tone={onBackup ? 'info' : 'warning'}
+                    title={
+                      onBackup
+                        ? t(backupType === 'GENERATOR' ? 'charging.backupTitleGenerator' : 'charging.backupTitleIps')
+                        : t('charging.outageTitle')
+                    }
+                  >
+                    {onBackup ? t('charging.backupBody') : t('charging.outageBody')}
+                  </Alert>
+                </div>
+              )}
+            </div>
+
+            {restored && !outageActive && <Alert tone="success">{t('charging.restored')}</Alert>}
+
+            {canControlGrid && (
+              <div className="flex flex-wrap items-center gap-3">
+                <Button variant="outline" size="sm" onClick={toggleGrid} isLoading={gridBusy}>
+                  {outageActive ? t('charging.restorePower') : t('charging.simulateOutage')}
+                </Button>
+                <span className="text-caption text-ink-inverse/60">{t('charging.gridHint')}</span>
+              </div>
+            )}
 
             <RemoteShutdownButton
               sessionId={session._id}

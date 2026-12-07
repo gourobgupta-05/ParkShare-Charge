@@ -39,7 +39,8 @@ const invoiceSchema = new mongoose.Schema(
     totalPoisha: { type: Number, required: true },
 
     vatRate: { type: Number, default: 0.15 },
-    totalKwh: { type: Number, default: 0 },
+    totalKwh: { type: Number, default: 0 },      // metered kWh actually delivered
+    estimatedKwh: { type: Number, default: 0 },  // kWh the upfront estimate assumed
     tariffVersion: { type: String, default: null },
 
     /** Denormalised so the PDF renders identically years later. */

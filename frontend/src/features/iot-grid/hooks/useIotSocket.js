@@ -22,6 +22,9 @@ export default function useIotSocket({ sessionId, bookingId, enabled = true }) {
   const [isConnected, setIsConnected] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
   const [fault, setFault] = useState(null);
+  // Live load-shedding state from iot:grid. null until an event arrives, so the
+  // caller falls back to the session document it loaded.
+  const [grid, setGrid] = useState(null);
   const [error, setError] = useState(null);
   const socketRef = useRef(null);
 
@@ -71,6 +74,11 @@ export default function useIotSocket({ sessionId, bookingId, enabled = true }) {
     };
 
     const onFault = (payload) => setFault(payload);
+    const onGrid = (payload) => {
+      if (String(payload.sessionId) !== String(sessionId)) return;
+      setGrid({ active: payload.state === 'OUTAGE', onBackup: Boolean(payload.onBackup), backupType: payload.backupType || null });
+      if (payload.state === 'OUTAGE' && !payload.onBackup) setIsRunning(false);
+    };
 
     const onShutdown = (payload) => {
       if (String(payload.sessionId) !== String(sessionId)) return;
@@ -87,6 +95,7 @@ export default function useIotSocket({ sessionId, bookingId, enabled = true }) {
     socket.on(SOCKET_EVENTS.IOT_READING, onReading);
     socket.on(SOCKET_EVENTS.IOT_FAULT, onFault);
     socket.on(SOCKET_EVENTS.IOT_SHUTDOWN, onShutdown);
+    socket.on(SOCKET_EVENTS.IOT_GRID, onGrid);
 
     if (socket.connected) onConnect();
 
@@ -98,6 +107,7 @@ export default function useIotSocket({ sessionId, bookingId, enabled = true }) {
       socket.off(SOCKET_EVENTS.IOT_READING, onReading);
       socket.off(SOCKET_EVENTS.IOT_FAULT, onFault);
       socket.off(SOCKET_EVENTS.IOT_SHUTDOWN, onShutdown);
+      socket.off(SOCKET_EVENTS.IOT_GRID, onGrid);
     };
   }, [enabled, sessionId]);
 
@@ -120,5 +130,5 @@ export default function useIotSocket({ sessionId, bookingId, enabled = true }) {
     [sessionId]
   );
 
-  return { readings, latest, isConnected, isRunning, fault, error, requestShutdown, maxPoints: MAX_POINTS };
+  return { readings, latest, isConnected, isRunning, fault, grid, setGrid, error, requestShutdown, maxPoints: MAX_POINTS };
 }

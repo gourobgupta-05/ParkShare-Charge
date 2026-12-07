@@ -6,13 +6,14 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { useAuth } from '@/context/AuthContext';
-import { ROLES, BOOKING_STATUS } from '@/lib/constants';
+import { ROLES, BOOKING_STATUS, SOCKET_EVENTS } from '@/lib/constants';
 import { SkeletonCard } from '@/components/ui/Spinner';
 import PageHeader from '@/components/ui/PageHeader';
 import Alert from '@/components/ui/Alert';
 import { buttonStyles } from '@/components/ui/Button';
 import UpcomingBookings from '@/features/calendar/components/UpcomingBookings';
 import { listBookings } from '@/features/calendar/api/calendar.api';
+import useUserChannel from '@/features/notifications/hooks/useUserChannel';
 import { useLanguage } from '@/i18n/LanguageProvider';
 
 const FILTERS = [
@@ -44,6 +45,11 @@ function BookingsScreen() {
   }, [scope, status]);
 
   useEffect(load, [load]);
+
+  // Live: any of my bookings changed status — refresh the list in place.
+  useUserChannel(SOCKET_EVENTS.BOOKING_STATUS_CHANGED, () => {
+    listBookings({ scope, status: status || undefined }).then(setData).catch(() => {});
+  });
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10">

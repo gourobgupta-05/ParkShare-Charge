@@ -23,7 +23,7 @@ const { PROPERTY_TYPE, VERIFICATION_STATUS, BLOCKING_STATUSES, PLATFORM } = requ
 function buildGeoSearchPipeline(f) {
   const {
     lng, lat, radiusKm,
-    propertyType, hasCharger, connectorType,
+    propertyType, hasCharger, connectorType, backupPower,
     maxPricePoisha, minRating, amenities,
     startAt, endAt,
     sort, limit, skip,
@@ -36,6 +36,7 @@ function buildGeoSearchPipeline(f) {
 
   if (propertyType) geoQuery.propertyType = propertyType;
   if (hasCharger === true) geoQuery.hasCharger = true;
+  if (backupPower === true) geoQuery.backupPower = true; // keeps charging through load-shedding
   if (connectorType) geoQuery['chargerSpec.connectorType'] = connectorType;
   if (typeof maxPricePoisha === 'number') geoQuery.pricePerHourPoisha = { $lte: maxPricePoisha };
   if (typeof minRating === 'number') geoQuery.avgRating = { $gte: minRating };
@@ -133,6 +134,8 @@ function buildGeoSearchPipeline(f) {
       totalSlots: 1,
       hasCharger: 1,
       chargerSpec: 1,
+      backupPower: 1,
+      backupType: 1,
       operatingHours: 1,
       amenities: 1,
       photos: { $slice: ['$photos', 3] },

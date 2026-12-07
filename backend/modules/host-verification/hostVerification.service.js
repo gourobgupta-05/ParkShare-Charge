@@ -443,6 +443,7 @@ async function provisionProperty({ hostId, role, payload }) {
     title, description, address = {}, latitude, longitude,
     entranceLatitude, entranceLongitude, entranceInstructions,
     pricePerHourPoisha, totalSlots, hasCharger, chargerSpec = {}, amenities,
+    backupPower, backupType,
   } = payload;
 
   if (!title || String(title).trim().length < 4) details.title = 'Give the space a name of at least 4 characters';
@@ -489,11 +490,37 @@ async function provisionProperty({ hostId, role, payload }) {
         }
       : { kw: null, connectorType: null, overheadPoishaPerKwh: 0 },
     amenities: Array.isArray(amenities) ? amenities.map((a) => String(a).toUpperCase()) : [],
+    backupPower: Boolean(backupPower),
+    backupType: backupPower && ['IPS', 'GENERATOR'].includes(String(backupType).toUpperCase())
+      ? String(backupType).toUpperCase()
+      : backupPower ? 'IPS' : null,
     isPublished: false,
   });
 
   logger.info(`[verification] host ${hostId} provisioned "${property.title}"`);
   return property;
+}
+
+/**
+ * Declares whether the space keeps power through load-shedding (IPS or a
+ * generator). Spaces with backup keep charging during a grid outage.
+ */
+async function setBackupPower({ propertyId, hostId, role, backupPower, backupType }) {
+  if (!mongoose.isValidObjectId(propertyId)) throw ApiError.badRequest('That is not a valid space id');
+  const property = await Property.findById(propertyId);
+  if (!property) throw ApiError.notFound('That space no longer exists');
+  if (String(property.hostId) !== String(hostId) && role !== ROLES.ADMIN) {
+    throw ApiError.forbidden('You can only change your own spaces');
+  }
+  const on = backupPower === true || backupPower === 'true';
+  const type = String(backupType || '').toUpperCase();
+  if (on && backupType && !['IPS', 'GENERATOR'].includes(type)) {
+    throw ApiError.badRequest('Backup type must be IPS or GENERATOR', undefined, { backupType: 'IPS or GENERATOR' });
+  }
+  property.backupPower = on;
+  property.backupType = on ? (['IPS', 'GENERATOR'].includes(type) ? type : property.backupType || 'IPS') : null;
+  await property.save();
+  return { _id: property._id, backupPower: property.backupPower, backupType: property.backupType };
 }
 
 /** Publishes or unpublishes. Publishing requires an approved host. */
@@ -533,7 +560,7 @@ async function setPublished({ propertyId, hostId, role, isPublished }) {
 /** The host's own spaces, for the provisioning screen. */
 async function listMySpaces(hostId) {
   const properties = await Property.find({ hostId })
-    .select('title propertyType address isPublished pricePerHourPoisha hasCharger chargerSpec availability avgRating ratingCount')
+    .select('title propertyType address isPublished pricePerHourPoisha hasCharger chargerSpec backupPower backupType availability avgRating ratingCount')
     .sort({ createdAt: -1 })
     .lean();
 
@@ -556,6 +583,7 @@ module.exports = {
   approve,
   reject,
   provisionProperty,
+  setBackupPower,
   setPublished,
   listMySpaces,
 };

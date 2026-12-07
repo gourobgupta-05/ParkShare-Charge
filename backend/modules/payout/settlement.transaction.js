@@ -86,6 +86,12 @@ async function settleBooking({ bookingId, actorId = null, reason = 'SESSION_COMP
     );
   }
 
+  // Metered billing first: the escrow must hold the FINAL amount (actual kWh)
+  // before it is split. Idempotent, so it is a no-op if a stop already billed.
+  // Lazy require keeps the module graph acyclic.
+  const { finalizeMeteredBilling } = require('../tariff/meteredBilling.service');
+  await finalizeMeteredBilling({ bookingId: booking._id, trigger: 'SETTLEMENT' });
+
   const config = await PlatformConfig.current();
   const commissionRate = config?.commissionRate ?? PLATFORM.COMMISSION_RATE;
 

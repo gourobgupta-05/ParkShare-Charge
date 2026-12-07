@@ -78,6 +78,9 @@ export default function InvoicePreview({ invoice, energyBreakdown }) {
           {invoice.totalKwh > 0 && (
             <span className="numeric"> · {t('inv.metered', { kwh: invoice.totalKwh.toFixed(2) })}</span>
           )}
+          {invoice.estimatedKwh > 0 && (
+            <span className="numeric"> · {t('inv.estimatedKwh', { kwh: Number(invoice.estimatedKwh).toFixed(2) })}</span>
+          )}
           {invoice.tariffVersion && <span> · BERC {invoice.tariffVersion}</span>}
         </div>
 
@@ -139,7 +142,7 @@ export default function InvoicePreview({ invoice, energyBreakdown }) {
                   <span className="flex items-center gap-2">
                     <PeakOffPeakBadge period={p.period} />
                     <span className="numeric text-caption text-ink-muted">
-                      {p.hours} h · {Number(p.kwh).toFixed(2)} kWh
+                      {p.hours != null ? `${p.hours} h · ` : ''}{Number(p.kwh).toFixed(2)} kWh
                     </span>
                   </span>
                   <span className="numeric text-caption text-ink">

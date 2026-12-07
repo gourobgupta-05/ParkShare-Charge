@@ -18,6 +18,8 @@ const { signAccessToken, signRefreshToken, verifyRefreshToken } = require('../ut
 const { ROLES, ERROR_CODES, VERIFICATION_STATUS, ACCOUNT_STATE } = require('../shared/constants');
 const logger = require('../utils/logger');
 
+const MAX_FCM_TOKENS = 10; // push devices remembered per account
+
 /** Shared auth payload returned by register / login / refresh. */
 function authPayload(user) {
   return {
@@ -251,8 +253,17 @@ const changePassword = asyncHandler(async (req, res) => {
  * PATCH /api/profile/preferences — notification toggles + payment channel
  * ========================================================================== */
 const updatePreferences = asyncHandler(async (req, res) => {
-  const { notificationPrefs, preferredPaymentMethod, fcmToken } = req.body;
+  const { notificationPrefs, preferredPaymentMethod, fcmToken, removeFcmToken } = req.body;
   const user = req.user;
+
+  // Push tokens: a string of sane length, newest kept last, at most
+  // MAX_FCM_TOKENS devices per account (oldest dropped first).
+  const validToken = (v) => typeof v === 'string' && v.length >= 20 && v.length <= 4096;
+  for (const [field, value] of [['fcmToken', fcmToken], ['removeFcmToken', removeFcmToken]]) {
+    if (value !== undefined && value !== null && !validToken(value)) {
+      throw ApiError.badRequest('That push token is not valid', undefined, { [field]: 'Invalid push token' });
+    }
+  }
 
   if (notificationPrefs) {
     user.notificationPrefs = {
@@ -261,7 +272,10 @@ const updatePreferences = asyncHandler(async (req, res) => {
     };
   }
   if (preferredPaymentMethod) user.preferredPaymentMethod = preferredPaymentMethod;
-  if (fcmToken && !user.fcmTokens.includes(fcmToken)) user.fcmTokens.push(fcmToken);
+  if (removeFcmToken) user.fcmTokens = user.fcmTokens.filter((t) => t !== removeFcmToken);
+  if (fcmToken) {
+    user.fcmTokens = [...user.fcmTokens.filter((t) => t !== fcmToken), fcmToken].slice(-MAX_FCM_TOKENS);
+  }
 
   await user.save();
   return ok(res, { user: user.toJSON() }, 'Preferences saved');

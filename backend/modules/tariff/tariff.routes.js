@@ -14,6 +14,8 @@ router.post('/estimate', optionalAuth, ctrl.estimate);
 /* authenticated */
 router.post('/price/:bookingId', authenticate, ctrl.priceBooking);
 router.post('/finalize/:bookingId', authenticate, ctrl.finalize);
+router.get('/metering/:bookingId', authenticate, ctrl.getMetering);
+router.post('/metering/:bookingId/pay-outstanding', authenticate, authorize(ROLES.DRIVER, ROLES.ADMIN), ctrl.payOutstanding);
 
 /* admin — BERC slab management and the platform multiplier */
 router.get('/admin/rates', authenticate, authorize(ROLES.ADMIN), ctrl.listRateSets);

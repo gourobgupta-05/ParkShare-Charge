@@ -40,7 +40,7 @@ export default function SearchPage() {
 
   const select = useCallback((property) => setSelectedId(property?._id ?? null), []);
   const widen = useCallback(
-    () => updateFilter({ radiusKm: PLATFORM.SEARCH_RADIUS_MAX_KM, propertyType: 'ALL', hasCharger: undefined }),
+    () => updateFilter({ radiusKm: PLATFORM.SEARCH_RADIUS_MAX_KM, propertyType: 'ALL', hasCharger: undefined, backupPower: undefined }),
     [updateFilter]
   );
 

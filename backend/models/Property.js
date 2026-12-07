@@ -78,6 +78,9 @@ const propertySchema = new mongoose.Schema(
     },
 
     /* --------------------------------------------------- [GG] availability */
+    // IPS / generator: charging continues through load-shedding.
+    backupPower: { type: Boolean, default: false },
+    backupType: { type: String, enum: ['IPS', 'GENERATOR', null], default: null },
     availability: { type: [availabilitySchema], default: [] },
     blackoutDates: { type: [Date], default: [] },
 

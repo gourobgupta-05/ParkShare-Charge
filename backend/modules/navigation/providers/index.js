@@ -35,4 +35,20 @@ function getDirectionsProvider(name) {
   return mock;
 }
 
-module.exports = { getDirectionsProvider, ADAPTERS };
+/**
+ * Routes with the selected provider, falling back to the simulated router on
+ * ANY provider error (bad token, quota, network, no route). Navigation must
+ * never fail just because Mapbox did: the mock still gives a usable path/ETA.
+ */
+async function routeWithFallback(args) {
+  const provider = getDirectionsProvider();
+  if (provider === mock) return mock.getRoute(args);
+  try {
+    return await provider.getRoute(args);
+  } catch (err) {
+    logger.warn(`[navigation] ${provider.name} routing failed (${err.message}) — using the simulated route`);
+    return mock.getRoute(args);
+  }
+}
+
+module.exports = { getDirectionsProvider, routeWithFallback, ADAPTERS };

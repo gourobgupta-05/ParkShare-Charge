@@ -26,27 +26,52 @@ const CONFIG = {
 };
 
 const VAPID_KEY = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY;
-const isConfigured = Boolean(CONFIG.apiKey && CONFIG.projectId && VAPID_KEY);
+const isConfigured = Boolean(CONFIG.apiKey && CONFIG.projectId && CONFIG.messagingSenderId && CONFIG.appId && VAPID_KEY);
 
-export default function usePushToken({ auto = false } = {}) {
+/** This browser's token, so sign-out and "turn off" can remove exactly it. */
+export const PUSH_TOKEN_STORAGE_KEY = 'ps.fcmToken';
+const readStored = () => {
+  try { return window.localStorage.getItem(PUSH_TOKEN_STORAGE_KEY); } catch { return null; }
+};
+const writeStored = (v) => {
+  try {
+    if (v) window.localStorage.setItem(PUSH_TOKEN_STORAGE_KEY, v);
+    else window.localStorage.removeItem(PUSH_TOKEN_STORAGE_KEY);
+  } catch { /* private mode: fine */ }
+};
+
+/** The worker is a static file, so it gets the PUBLIC web config in its URL. */
+const swUrl = () => `/firebase-messaging-sw.js?config=${encodeURIComponent(JSON.stringify(CONFIG))}`;
+
+async function getMessagingInstance() {
+  // Firebase SDK is loaded on demand — it is never part of the main bundle.
+  const { initializeApp, getApps } = await import('firebase/app');
+  const messagingMod = await import('firebase/messaging');
+  if (!(await messagingMod.isSupported())) return { messagingMod, messaging: null };
+  const app = getApps().length ? getApps()[0] : initializeApp(CONFIG);
+  return { messagingMod, messaging: messagingMod.getMessaging(app) };
+}
+
+/**
+ * Error codes (translate in the UI as profile.pushErrors.<code>):
+ *   NOT_CONFIGURED · UNSUPPORTED · BLOCKED · NO_TOKEN · FAILED
+ */
+export default function usePushToken() {
   const [permission, setPermission] = useState('default');
   const [token, setToken] = useState(null);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'Notification' in window) {
-      setPermission(Notification.permission);
-    }
+    if (typeof window === 'undefined') return;
+    if ('Notification' in window) setPermission(Notification.permission);
+    setToken(readStored());
   }, []);
 
   const register = useCallback(async () => {
-    if (!isConfigured) {
-      setError('Push notifications are not configured for this build. In-app alerts still work.');
-      return null;
-    }
+    if (!isConfigured) { setError('NOT_CONFIGURED'); return null; }
     if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !('Notification' in window)) {
-      setError('This browser does not support push notifications.');
+      setError('UNSUPPORTED');
       return null;
     }
 
@@ -55,45 +80,57 @@ export default function usePushToken({ auto = false } = {}) {
     try {
       const result = await Notification.requestPermission();
       setPermission(result);
-      if (result !== 'granted') {
-        setError('Notifications are blocked. You will still see alerts in the app.');
-        return null;
-      }
+      if (result !== 'granted') { setError('BLOCKED'); return null; }
 
-      await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+      const registration = await navigator.serviceWorker.register(swUrl());
+      const { messagingMod, messaging } = await getMessagingInstance();
+      if (!messaging) { setError('UNSUPPORTED'); return null; }
 
-      // Firebase SDK is loaded on demand — it is never part of the main bundle.
-      const { initializeApp, getApps } = await import('firebase/app');
-      const { getMessaging, getToken } = await import('firebase/messaging');
-
-      const app = getApps().length ? getApps()[0] : initializeApp(CONFIG);
-      const messaging = getMessaging(app);
-
-      const fcmToken = await getToken(messaging, {
+      const fcmToken = await messagingMod.getToken(messaging, {
         vapidKey: VAPID_KEY,
-        serviceWorkerRegistration: await navigator.serviceWorker.ready,
+        serviceWorkerRegistration: registration,
       });
+      if (!fcmToken) { setError('NO_TOKEN'); return null; }
 
-      if (!fcmToken) {
-        setError('Could not obtain a push token.');
-        return null;
-      }
-
-      // The shared profile endpoint stores it on the user document.
-      await api.patch('/profile/preferences', { fcmToken });
+      // The shared profile endpoint stores it on user.fcmTokens. If this
+      // browser had an older token, swap it out in the same call.
+      const previous = readStored();
+      await api.patch('/profile/preferences', {
+        fcmToken,
+        ...(previous && previous !== fcmToken ? { removeFcmToken: previous } : {}),
+      });
+      writeStored(fcmToken);
       setToken(fcmToken);
       return fcmToken;
-    } catch (err) {
-      setError(err.message || 'Push registration failed. In-app alerts still work.');
+    } catch {
+      setError('FAILED');
       return null;
     } finally {
       setIsBusy(false);
     }
   }, []);
 
-  useEffect(() => {
-    if (auto && isConfigured && permission === 'granted' && !token) register();
-  }, [auto, permission, token, register]);
+  /** Stop pushes to THIS browser: remove the token from Firebase and the account. */
+  const unregister = useCallback(async () => {
+    const stored = readStored();
+    setIsBusy(true);
+    setError(null);
+    try {
+      if (stored) await api.patch('/profile/preferences', { removeFcmToken: stored });
+      if (isConfigured && stored) {
+        const { messagingMod, messaging } = await getMessagingInstance().catch(() => ({}));
+        if (messaging) await messagingMod.deleteToken(messaging).catch(() => {});
+      }
+      writeStored(null);
+      setToken(null);
+      return true;
+    } catch {
+      setError('FAILED');
+      return false;
+    } finally {
+      setIsBusy(false);
+    }
+  }, []);
 
-  return { isConfigured, permission, token, isBusy, error, register };
+  return { isConfigured, permission, token, isBusy, error, register, unregister };
 }

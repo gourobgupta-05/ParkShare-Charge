@@ -9,6 +9,8 @@
 const { User, Notification } = require('../../models');
 const logger = require('../../utils/logger');
 const { getPushProvider } = require('./providers');
+const { SOCKET_EVENTS } = require('../../shared/constants');
+const { emitToUser } = require('../notifications/userChannel');
 
 /**
  * @param {object} p
@@ -22,6 +24,13 @@ const { getPushProvider } = require('./providers');
 async function notify({ userId, type, title, body, deepLink = null, meta = null }) {
   // 1. Durable in-app record first — this must not depend on push succeeding.
   const record = await Notification.create({ userId, type, title, body, deepLink, meta });
+
+  // 1b. Live update for any open tab: the bell badge and inbox refresh.
+  emitToUser(String(userId), SOCKET_EVENTS.NOTIFICATION_PUSH, {
+    kind: 'NEW',
+    type,
+    notification: record.toObject(),
+  });
 
   // 2. Best-effort push.
   try {

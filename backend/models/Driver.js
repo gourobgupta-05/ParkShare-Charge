@@ -20,6 +20,7 @@ const driverSchema = new mongoose.Schema({
   // Denormalised counters — cheap to read on the dashboard
   totalBookings: { type: Number, default: 0 },
   outstandingPenaltyPoisha: { type: Number, default: 0 }, // [SMR] penalty
+  outstandingEnergyPoisha: { type: Number, default: 0, min: 0 }, // metered energy the wallet could not cover
 });
 
 driverSchema.index({ 'ev.connectorType': 1 });

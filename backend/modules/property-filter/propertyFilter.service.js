@@ -14,10 +14,11 @@ const SORTS = {
 };
 
 /** Builds the match stage. `propertyType: "MALL"` is the string match itself. */
-function buildMatch({ propertyType, hasCharger, search }) {
+function buildMatch({ propertyType, hasCharger, backupPower, search }) {
   const match = { isPublished: true };
   if (propertyType) match.propertyType = propertyType;
   if (hasCharger !== undefined) match.hasCharger = hasCharger;
+  if (backupPower === true) match.backupPower = true;
   if (search) {
     const rx = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
     match.$or = [{ title: rx }, { 'address.area': rx }, { 'address.line1': rx }];

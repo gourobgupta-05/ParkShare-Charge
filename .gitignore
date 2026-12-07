@@ -10,6 +10,14 @@ node_modules/
 backend/.env
 frontend/.env.local
 
+# Firebase / Google service-account keys — copy the fields into env vars instead
+*-firebase-adminsdk-*.json
+firebase-adminsdk*.json
+service-account*.json
+serviceAccount*.json
+*service-account*.json
+*.serviceaccount.json
+
 # next.js
 .next/
 out/

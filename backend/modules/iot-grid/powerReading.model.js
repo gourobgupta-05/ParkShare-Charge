@@ -20,6 +20,8 @@ const powerReadingSchema = new mongoose.Schema(
     cumulativeKwh: { type: Number, required: true },// energy so far this session
     temperatureC: { type: Number, default: null },
     faultCode: { type: String, default: null },
+    // Load-shedding simulation: which supply fed this tick (grid or the space's IPS/generator).
+    powerSource: { type: String, enum: ['GRID', 'BACKUP'], default: 'GRID' },
 
     expiresAt: { type: Date, required: true },
   },

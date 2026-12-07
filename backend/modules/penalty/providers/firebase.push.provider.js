@@ -35,6 +35,26 @@ const base64url = (input) =>
 
 let cachedToken = null;
 
+/** /bookings/123 → https://app.example.com/bookings/123, or null if not HTTPS. */
+function absoluteLink(path) {
+  const base = String(process.env.CLIENT_URL || '').replace(/\/$/, '');
+  if (!/^https:\/\//.test(base)) return null;
+  const p = typeof path === 'string' && path.startsWith('/') && !path.startsWith('//') ? path : '/';
+  return `${base}${p}`;
+}
+
+/**
+ * Only prune a token FCM says is gone or malformed. A plain INVALID_ARGUMENT
+ * can also mean a bad payload, and pruning on that would silently wipe every
+ * device of every user.
+ */
+function isDeadToken(err) {
+  if (!err) return false;
+  const codes = (err.details || []).map((d) => d.errorCode).filter(Boolean);
+  if (err.status === 'NOT_FOUND' || codes.includes('UNREGISTERED')) return true;
+  return err.status === 'INVALID_ARGUMENT' && /registration token/i.test(err.message || '');
+}
+
 /** Mints (and caches) a short-lived OAuth2 access token from the service account. */
 async function getAccessToken() {
   if (cachedToken && Date.now() < cachedToken.expiresAt - 60000) return cachedToken.value;
@@ -105,7 +125,9 @@ async function send({ tokens = [], title, body, data = {} }) {
               notification: { title, body },
               // FCM requires every data value to be a string.
               data: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v)])),
-              webpush: { fcmOptions: { link: data.deepLink || '/' } },
+              // FCM only accepts an absolute HTTPS link here. Locally (http)
+              // it is left out and the service worker opens data.deepLink.
+              ...(absoluteLink(data.deepLink) ? { webpush: { fcmOptions: { link: absoluteLink(data.deepLink) } } } : {}),
             },
           }),
         });
@@ -117,7 +139,7 @@ async function send({ tokens = [], title, body, data = {} }) {
 
         const error = await response.json().catch(() => ({}));
         const status = error?.error?.status;
-        if (status === 'NOT_FOUND' || status === 'INVALID_ARGUMENT') invalidTokens.push(token);
+        if (isDeadToken(error?.error)) invalidTokens.push(token);
         logger.warn(`[push:fcm] delivery failed: ${status || response.status}`);
       } catch (err) {
         logger.warn(`[push:fcm] request failed: ${err.message}`);
@@ -134,4 +156,4 @@ async function send({ tokens = [], title, body, data = {} }) {
   };
 }
 
-module.exports = { name: 'fcm', isConfigured, send, getAccessToken };
+module.exports = { name: 'fcm', isConfigured, send, getAccessToken, absoluteLink, isDeadToken };

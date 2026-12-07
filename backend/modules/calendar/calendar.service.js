@@ -12,7 +12,7 @@
  * ============================================================================
  */
 const mongoose = require('mongoose');
-const { Booking, Property, User } = require('../../models');
+const { Booking, Property, User, Driver } = require('../../models');
 const SlotLock = require('./slotLock.model');
 const ApiError = require('../../utils/ApiError');
 const logger = require('../../utils/logger');
@@ -222,6 +222,15 @@ async function createBooking({ driverId, propertyId, startAt, endAt, mallHoursCh
     throw ApiError.badRequest('Check the booking times', undefined, details);
   }
 
+  // Metered charging the wallet could not cover must be paid before booking again.
+  const driver = await Driver.findById(driverId).select('outstandingEnergyPoisha').lean();
+  if (driver?.outstandingEnergyPoisha > 0) {
+    throw ApiError.forbidden(
+      'Pay what you still owe for your last charging session before booking again',
+      ERROR_CODES.FORBIDDEN
+    );
+  }
+
   const property = await Property.findById(propertyId).lean();
   if (!property) throw ApiError.notFound('That space no longer exists');
   if (!property.isPublished) throw ApiError.badRequest('That space is not accepting bookings');
@@ -380,7 +389,7 @@ async function getBooking(bookingId, userId, role) {
   if (!mongoose.isValidObjectId(bookingId)) throw ApiError.badRequest('That is not a valid booking id');
 
   const booking = await Booking.findById(bookingId)
-    .populate('propertyId', 'title address propertyType operatingHours pricePerHourPoisha chargerSpec hasCharger location')
+    .populate('propertyId', 'title address propertyType operatingHours pricePerHourPoisha chargerSpec hasCharger backupPower backupType location')
     .populate('hostId', 'name businessName avgRating ratingCount')
     .lean();
   if (!booking) throw ApiError.notFound('That booking no longer exists');

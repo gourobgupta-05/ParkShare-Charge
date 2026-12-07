@@ -23,7 +23,7 @@ const { Booking, Property } = require('../../models');
 const ApiError = require('../../utils/ApiError');
 const logger = require('../../utils/logger');
 const { BOOKING_STATUS, ROLES, ERROR_CODES } = require('../../shared/constants');
-const { getDirectionsProvider } = require('./providers');
+const { getDirectionsProvider, routeWithFallback } = require('./providers');
 const etaCache = require('./etaCache.service');
 
 /** Distance at which the driver counts as arrived, in metres. */
@@ -122,10 +122,9 @@ async function startRoute({ bookingId, userId, role, origin }) {
     );
   }
 
-  const provider = getDirectionsProvider();
   let route;
   try {
-    route = await provider.getRoute({ origin, destination, profile: origin.profile });
+    route = await routeWithFallback({ origin, destination, profile: origin.profile });
   } catch (err) {
     throw new ApiError(
       err.statusCode || 502,
@@ -199,8 +198,7 @@ async function refreshEta({ bookingId, userId, role, origin }) {
     return { ...cached, hasArrived: false, straightLineMeters, cached: true };
   }
 
-  const provider = getDirectionsProvider();
-  const route = await provider.getRoute({ origin, destination, profile: origin.profile });
+  const route = await routeWithFallback({ origin, destination, profile: origin.profile });
 
   const payload = {
     bookingId: booking._id,

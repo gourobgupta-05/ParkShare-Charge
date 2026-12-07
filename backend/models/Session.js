@@ -33,6 +33,27 @@ const sessionSchema = new mongoose.Schema(
     tariffBreakdown: { type: mongoose.Schema.Types.Mixed, default: null },
 
     remoteShutdownAt: { type: Date, default: null }, // [MI]
+    // Why the session is PAUSED: the driver/host paused it, or the grid failed.
+    pauseReason: { type: String, enum: ['USER', 'GRID_OUTAGE', null], default: null },
+    // Load-shedding simulation. With backup power the session keeps charging.
+    outage: {
+      active: { type: Boolean, default: false },
+      onBackup: { type: Boolean, default: false },
+      startedAt: { type: Date, default: null },
+      source: { type: String, default: null }, // DRIVER | HOST | ADMIN | RANDOM
+    },
+    outages: {
+      type: [
+        {
+          _id: false,
+          startedAt: { type: Date, required: true },
+          endedAt: { type: Date, default: null },
+          onBackup: { type: Boolean, default: false },
+          source: { type: String, default: null },
+        },
+      ],
+      default: [],
+    },
   },
   { timestamps: true, collection: 'sessions' }
 );

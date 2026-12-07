@@ -19,6 +19,7 @@ import { cn } from '@/lib/formatters';
 import BrandMark from '@/components/brand/BrandMark';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import LanguageToggle from '@/i18n/LanguageToggle';
+import NotificationBell from '@/features/notifications/components/NotificationBell';
 
 const GROUPS = {
   DRIVER: [
@@ -177,7 +178,10 @@ export default function Navbar() {
         className="fixed inset-y-0 left-0 z-40 hidden w-[17rem] flex-col gap-8 overflow-y-auto bg-surface-inverse px-4 py-6 lg:flex"
       >
         <div className="flex flex-col gap-5 px-2">
-          <Brand />
+          <div className="flex items-center justify-between gap-2">
+            <Brand />
+            <NotificationBell />
+          </div>
           <LanguageToggle onDark className="self-start" />
         </div>
         <nav aria-label={t('nav.main')} className="flex-1">
@@ -190,6 +194,7 @@ export default function Navbar() {
       <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-2 bg-surface-inverse px-4 lg:hidden">
         <Brand />
         <div className="flex items-center gap-2">
+        <NotificationBell onNavigate={close} />
         <LanguageToggle onDark />
         <button
           ref={toggleRef}

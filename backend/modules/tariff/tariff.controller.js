@@ -4,6 +4,7 @@
 const asyncHandler = require('../../utils/asyncHandler');
 const { ok, created } = require('../../utils/apiResponse');
 const service = require('./tariff.service');
+const metering = require('./meteredBilling.service');
 const v = require('./tariff.validator');
 
 /** GET /api/tariff/rates — the slabs currently in force */
@@ -30,9 +31,32 @@ const priceBooking = asyncHandler(async (req, res) => {
   return ok(res, data, 'Price locked in for this booking');
 });
 
-/** POST /api/tariff/finalize/:bookingId — settle energy against measured kWh */
+/** POST /api/tariff/finalize/:bookingId — bill the session on metered kWh (idempotent) */
 const finalize = asyncHandler(async (req, res) =>
-  ok(res, await service.finalizeSession(req.params.bookingId), 'Session energy costed')
+  ok(
+    res,
+    await metering.finalizeMeteredBilling({
+      bookingId: req.params.bookingId,
+      trigger: 'MANUAL',
+      userId: req.userId,
+      role: req.user.role,
+    }),
+    'Charging billed on actual use'
+  )
+);
+
+/** GET /api/tariff/metering/:bookingId — estimate vs metered reconciliation */
+const getMetering = asyncHandler(async (req, res) =>
+  ok(res, await metering.getMetering({ bookingId: req.params.bookingId, userId: req.userId, role: req.user.role }))
+);
+
+/** POST /api/tariff/metering/:bookingId/pay-outstanding — driver pays what the wallet could not cover */
+const payOutstanding = asyncHandler(async (req, res) =>
+  ok(
+    res,
+    await metering.payOutstanding({ bookingId: req.params.bookingId, userId: req.userId, role: req.user.role }),
+    'Charging balance paid'
+  )
 );
 
 /* --------------------------------------------------------------- admin -- */
@@ -56,4 +80,6 @@ const setMultiplier = asyncHandler(async (req, res) =>
   )
 );
 
-module.exports = { rates, estimate, priceBooking, finalize, listRateSets, publishRateSet, setMultiplier };
+module.exports = {
+  rates, estimate, priceBooking, finalize, getMetering, payOutstanding, listRateSets, publishRateSet, setMultiplier,
+};

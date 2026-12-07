@@ -14,7 +14,18 @@ const signRefreshToken = (user) =>
     expiresIn: env.JWT_REFRESH_TTL,
   });
 
-const verifyAccessToken = (token) => jwt.verify(token, env.JWT_ACCESS_SECRET);
+/**
+ * Only a real access token passes: a refresh token or QR entry pass never
+ * does, even if secrets were ever shared (QR_PASS_SECRET falls back to the
+ * access secret in development).
+ */
+const verifyAccessToken = (token) => {
+  const payload = jwt.verify(token, env.JWT_ACCESS_SECRET, { algorithms: ['HS256'] });
+  if (payload.type === 'refresh' || payload.kind === 'entry_pass' || !payload.sub) {
+    throw new jwt.JsonWebTokenError('not an access token');
+  }
+  return payload;
+};
 const verifyRefreshToken = (token) => jwt.verify(token, env.JWT_REFRESH_SECRET);
 
 /** Signed QR entry pass — replaces the cut OCR feature. Used by [SMR]. */

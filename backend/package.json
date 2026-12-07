@@ -10,7 +10,8 @@
   "scripts": {
     "dev": "nodemon server.js",
     "start": "node server.js",
-    "lint": "echo \"no linter configured yet\""
+    "lint": "echo \"no linter configured yet\"",
+    "check:secrets": "node scripts/check-secrets.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

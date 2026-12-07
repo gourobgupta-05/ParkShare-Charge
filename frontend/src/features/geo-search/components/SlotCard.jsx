@@ -63,6 +63,12 @@ export default function SlotCard({ property, isSelected, onSelect }) {
           <span className="rounded-full bg-surface-sunken px-2.5 py-1 text-caption text-ink-muted">{t('search.parkingOnly')}</span>
         )}
 
+        {property.backupPower && (
+          <span className="rounded-full bg-info-subtle px-2.5 py-1 text-caption font-medium text-info-fg">
+            {t(property.backupType === 'GENERATOR' ? 'space.backupGenerator' : 'space.backupIps')}
+          </span>
+        )}
+
         {property.avgRating > 0 && (
           <span className="inline-flex items-center gap-1 rounded-full bg-brand-accent-subtle px-2.5 py-1 text-caption font-medium text-ink-accent">
             <Icon name="star" filled className="h-3.5 w-3.5" />

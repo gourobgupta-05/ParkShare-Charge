@@ -26,7 +26,10 @@ const ALGORITHM = 'aes-256-gcm';
 const IV_BYTES = 12;   // 96-bit nonce, the GCM standard
 const SALT = 'parkshare-chat-v1';
 
+const { DEV_CHAT_KEY } = require('../../config/secrets');
+
 let cachedKey = null;
+let cachedPrevious = null;
 let warned = false;
 
 function getKey() {
@@ -34,6 +37,11 @@ function getKey() {
 
   const secret = process.env.CHAT_ENCRYPTION_KEY;
   if (!secret) {
+    // config/secrets.js already refuses to boot production without a key;
+    // this is the last line of defence if something bypassed it.
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('CHAT_ENCRYPTION_KEY is required in production');
+    }
     if (!warned) {
       logger.warn(
         '[chat] CHAT_ENCRYPTION_KEY is not set — using a development key. ' +
@@ -41,12 +49,34 @@ function getKey() {
       );
       warned = true;
     }
-    cachedKey = crypto.scryptSync('parkshare-dev-key-do-not-ship', SALT, 32);
+    cachedKey = crypto.scryptSync(DEV_CHAT_KEY, SALT, 32);
     return cachedKey;
   }
 
   cachedKey = crypto.scryptSync(secret, SALT, 32);
   return cachedKey;
+}
+
+/**
+ * Old keys, DECRYPT ONLY, so rotating CHAT_ENCRYPTION_KEY does not lock old
+ * messages: CHAT_ENCRYPTION_KEY_PREVIOUS="oldKey1,oldKey2". The word
+ * DEV_DEFAULT stands for the built-in development key, for messages written
+ * before a real key was set. New messages always use CHAT_ENCRYPTION_KEY.
+ */
+function getPreviousKeys() {
+  if (cachedPrevious) return cachedPrevious;
+  cachedPrevious = String(process.env.CHAT_ENCRYPTION_KEY_PREVIOUS || '')
+    .split(',')
+    .map((k) => k.trim())
+    .filter(Boolean)
+    .map((k) => crypto.scryptSync(k === 'DEV_DEFAULT' ? DEV_CHAT_KEY : k, SALT, 32));
+  return cachedPrevious;
+}
+
+function decryptWith(key, { cipherText, iv, tag }) {
+  const decipher = crypto.createDecipheriv(ALGORITHM, key, Buffer.from(iv, 'base64'));
+  decipher.setAuthTag(Buffer.from(tag, 'base64'));
+  return Buffer.concat([decipher.update(Buffer.from(cipherText, 'base64')), decipher.final()]).toString('utf8');
 }
 
 /** @returns {{cipherText: string, iv: string, tag: string}} all base64 */
@@ -63,18 +93,20 @@ function encrypt(plainText) {
   };
 }
 
-/** Returns a placeholder rather than throwing — one corrupt row must not break the thread. */
-function decrypt({ cipherText, iv, tag }) {
-  try {
-    const decipher = crypto.createDecipheriv(ALGORITHM, getKey(), Buffer.from(iv, 'base64'));
-    decipher.setAuthTag(Buffer.from(tag, 'base64'));
-    return Buffer.concat([
-      decipher.update(Buffer.from(cipherText, 'base64')),
-      decipher.final(),
-    ]).toString('utf8');
-  } catch {
-    return '[message could not be decrypted]';
+/**
+ * Returns a placeholder rather than throwing — one corrupt row must not break
+ * the thread. GCM authenticates, so a wrong key fails cleanly and the next
+ * (previous) key is tried.
+ */
+function decrypt(sealed) {
+  for (const key of [getKey(), ...getPreviousKeys()]) {
+    try {
+      return decryptWith(key, sealed);
+    } catch {
+      /* try the next key */
+    }
   }
+  return '[message could not be decrypted]';
 }
 
 /* ------------------------------------------------------------------------ */

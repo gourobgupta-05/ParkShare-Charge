@@ -68,8 +68,11 @@ async function startSession({ bookingId, userId, role }) {
     await Booking.updateOne({ _id: booking._id }, { $set: { sessionId: session._id } });
   } else if (session.status === SESSION_STATUS.STOPPED) {
     throw ApiError.conflict('This charging session has already finished');
+  } else if (session.outage?.active && !session.outage?.onBackup) {
+    throw ApiError.conflict('Load-shedding is in progress. Charging resumes automatically when power returns.');
   } else {
     session.status = SESSION_STATUS.CHARGING;
+    session.pauseReason = null;
     session.startedAt = session.startedAt || new Date();
     await session.save();
   }
@@ -101,6 +104,7 @@ async function pauseSession({ sessionId, userId, role }) {
   }
 
   await simulator.stop(session._id, { reason: 'PAUSED', status: SESSION_STATUS.PAUSED });
+  await Session.updateOne({ _id: session._id }, { $set: { pauseReason: 'USER' } });
   return { sessionId: session._id, status: SESSION_STATUS.PAUSED };
 }
 

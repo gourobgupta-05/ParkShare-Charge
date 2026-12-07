@@ -21,5 +21,7 @@ router.get('/sessions/:bookingId/readings', ctrl.getReadings);
 
 router.post('/sessions/:sessionId/pause', ctrl.pause);
 router.post('/sessions/:sessionId/stop', ctrl.stop);
+router.post('/sessions/:sessionId/outage', ctrl.outage);   // load-shedding simulation (party or admin)
+router.post('/sessions/:sessionId/restore', ctrl.restore);
 
 module.exports = router;

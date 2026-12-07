@@ -11,7 +11,7 @@ const mongoose = require('mongoose');
 
 const payoutBatchSchema = new mongoose.Schema(
   {
-    kind: { type: String, enum: ['SETTLEMENT', 'WITHDRAWAL'], default: 'SETTLEMENT', index: true },
+    kind: { type: String, enum: ['SETTLEMENT', 'WITHDRAWAL', 'ADJUSTMENT'], default: 'SETTLEMENT', index: true },
 
     hostId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     bookingId: { type: mongoose.Schema.Types.ObjectId, ref: 'Booking', default: null },
@@ -43,6 +43,11 @@ const payoutBatchSchema = new mongoose.Schema(
 payoutBatchSchema.index(
   { bookingId: 1 },
   { unique: true, partialFilterExpression: { kind: 'SETTLEMENT' } }
+);
+// One late metered-energy payment split per booking.
+payoutBatchSchema.index(
+  { bookingId: 1, kind: 1 },
+  { unique: true, partialFilterExpression: { kind: 'ADJUSTMENT' } }
 );
 payoutBatchSchema.index({ hostId: 1, createdAt: -1 });
 
