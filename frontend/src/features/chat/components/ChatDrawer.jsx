@@ -13,8 +13,12 @@ import useChatSocket from '../hooks/useChatSocket';
 import { ensureThread } from '../api/chat.api';
 import MessageBubble from './MessageBubble';
 import Composer from './Composer';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
-export default function ChatDrawer({ bookingId, counterpartyName = 'the host', triggerLabel = 'Message host' }) {
+export default function ChatDrawer({ bookingId, counterpartyName: nameProp, triggerLabel: labelProp }) {
+  const { t } = useLanguage();
+  const counterpartyName = nameProp || t('chat.theHost');
+  const triggerLabel = labelProp || t('chat.messageHost');
   const [open, setOpen] = useState(false);
   const [threadId, setThreadId] = useState(null);
   const [opening, setOpening] = useState(false);
@@ -59,7 +63,7 @@ export default function ChatDrawer({ bookingId, counterpartyName = 'the host', t
           className="fixed inset-0 z-50 flex items-end justify-center bg-brand-secondary/60 sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
-          aria-label={`Conversation with ${counterpartyName}`}
+          aria-label={t('chat.conversationWith', { name: counterpartyName })}
           onClick={() => setOpen(false)}
         >
           <div
@@ -70,13 +74,13 @@ export default function ChatDrawer({ bookingId, counterpartyName = 'the host', t
               <div>
                 <p className="text-h3 text-ink">{counterpartyName}</p>
                 <p className="text-caption text-ink-muted">
-                  {typingUser ? 'typing…' : isConnected ? 'Connected' : 'Reconnecting…'}
+                  {typingUser ? t('chat.typing') : isConnected ? t('chat.connected') : t('chat.reconnecting')}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                aria-label="Close conversation"
+                aria-label={t('chat.close')}
                 className="text-h2 leading-none text-ink-muted hover:text-ink"
               >
                 ×
@@ -84,12 +88,12 @@ export default function ChatDrawer({ bookingId, counterpartyName = 'the host', t
             </header>
 
             <div className={cn('flex flex-1 flex-col gap-2 overflow-y-auto bg-surface-sunken px-3 py-3')}>
-              {isLoading && <div className="py-6"><Spinner label="Loading messages" /></div>}
+              {isLoading && <div className="py-6"><Spinner label={t('chat.loading')} /></div>}
               {error && <Alert tone="danger">{error}</Alert>}
 
               {!isLoading && !messages.length && (
                 <p className="py-6 text-center text-caption text-ink-muted">
-                  No messages yet. Say hello — phone numbers stay private.
+                  {t('chat.empty')}
                 </p>
               )}
 

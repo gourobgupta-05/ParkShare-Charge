@@ -30,20 +30,20 @@ export default function EnergyLogTable({ sessions = [], totals }) {
       {totals && (
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-lg border border-line bg-surface-raised p-4">
-            <p className="text-overline uppercase text-ink-muted">Energy delivered</p>
+            <p className="text-caption font-medium text-ink-muted">Energy delivered</p>
             <p className="numeric mt-1 font-display text-h1 text-ink">
               {Number(totals.totalKwh || 0).toFixed(1)}
               <span className="ml-1 text-body text-ink-muted">kWh</span>
             </p>
           </div>
           <div className="rounded-lg border border-line bg-surface-raised p-4">
-            <p className="text-overline uppercase text-ink-muted">Electricity billed</p>
+            <p className="text-caption font-medium text-ink-muted">Electricity billed</p>
             <p className="mt-1 font-display text-h1 text-ink">
               <Money poisha={totals.energyCostPoisha || 0} />
             </p>
           </div>
           <div className="rounded-lg border border-line bg-surface-raised p-4">
-            <p className="text-overline uppercase text-ink-muted">Peak draw</p>
+            <p className="text-caption font-medium text-ink-muted">Peak draw</p>
             <p className="numeric mt-1 font-display text-h1 text-ink">
               {Number(totals.peakKw || 0).toFixed(1)}
               <span className="ml-1 text-body text-ink-muted">kW</span>

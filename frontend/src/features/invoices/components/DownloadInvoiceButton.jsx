@@ -7,8 +7,10 @@ import { useState } from 'react';
 import Button from '@/components/ui/Button';
 import Alert from '@/components/ui/Alert';
 import { generateInvoice, downloadInvoicePdf } from '../api/invoice.api';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 export default function DownloadInvoiceButton({ invoiceId, invoiceNo, bookingId, size = 'md', variant = 'outline' }) {
+  const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
@@ -28,7 +30,7 @@ export default function DownloadInvoiceButton({ invoiceId, invoiceNo, bookingId,
 
       await downloadInvoicePdf(id, no);
     } catch (err) {
-      setError(err.message || 'Could not download the invoice');
+      setError(err.message || t('invoice.downloadFailed'));
     } finally {
       setBusy(false);
     }
@@ -37,7 +39,7 @@ export default function DownloadInvoiceButton({ invoiceId, invoiceNo, bookingId,
   return (
     <div className="flex flex-col gap-2">
       <Button onClick={run} isLoading={busy} size={size} variant={variant}>
-        Download PDF
+        {t('invoice.download')}
       </Button>
       {error && <Alert tone="danger">{error}</Alert>}
     </div>

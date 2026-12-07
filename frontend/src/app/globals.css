@@ -9,41 +9,45 @@
 @tailwind utilities;
 
 :root {
+  /* Direction B "Street" (ui-refresh): bottle green, marigold, signal red.  */
   /* -------------------------------------------------------------- brand -- */
-  --brand-primary: #10B981;          /* Electric Mint */
-  --brand-primary-hover: #059669;
-  --brand-primary-subtle: #ECFDF5;
-  --brand-secondary: #0F172A;        /* Deep Cyber Blue */
-  --brand-secondary-soft: #1E293B;
-  --brand-accent: #7C3AED;           /* Voltage Violet — mall / promo only */
-  --brand-accent-subtle: #F5F3FF;
+  --brand-primary: #0B6B4F;          /* Bottle green: primary action, live charging */
+  --brand-primary-hover: #095A43;
+  --brand-primary-subtle: #E3F1EB;
+  --brand-secondary: #084A37;        /* Deep green: footer, inverse headers */
+  --brand-secondary-soft: #0F5C45;
+  --brand-accent: #F4A51C;           /* Marigold: hosts, mall / promo. Fill only, ink text on top */
+  --brand-accent-subtle: #FDF1DA;
+  --signal: #E23D3D;                 /* Signal red: routes and map marks only, never body text */
 
   /* ----------------------------------------------------------- surfaces -- */
-  --surface: #F6F8FA;
+  --surface: #F7F8F6;
   --surface-raised: #FFFFFF;
-  --surface-sunken: #EDF1F5;
-  --surface-inverse: #0F172A;
+  --surface-sunken: #ECEEE9;
+  --surface-inverse: #18191D;
 
   /* --------------------------------------------------------------- text -- */
-  --ink: #0F172A;
-  --ink-muted: #64748B;
-  --ink-subtle: #94A3B8;
-  --ink-inverse: #F8FAFC;
-  --ink-brand: #047857;   /* mint dark enough for body text on white (4.5:1) */
+  --ink: #18191D;
+  --ink-muted: #4D5058;
+  --ink-subtle: #6B6F77;
+  --ink-inverse: #F7F8F6;
+  --ink-brand: #0B6B4F;   /* 6.5:1 on white */
+  --ink-accent: #8A5600;  /* marigold dark enough for text on light tints */
 
   /* -------------------------------------------------------------- lines -- */
-  --line: #E4E9EF;
-  --line-strong: #C7D0DA; 
+  --line: #DDE0DA;
+  --line-strong: #C3C8BF;
 
   /* ----------------------------------------------------------- feedback -- */
-  --success: #059669;  --success-subtle: #ECFDF5;  --success-fg: #065F46;
-  --warning: #D97706;  --warning-subtle: #FFFBEB;  --warning-fg: #92400E;
-  --danger:  #DC2626;  --danger-subtle:  #FEF2F2;  --danger-fg:  #991B1B;
-  --info:    #0284C7;  --info-subtle:    #F0F9FF;  --info-fg:    #075985;
+  /* Solid colours carry white text, so each is at least 4.5:1 against white. */
+  --success: #137A55;  --success-subtle: #E3F1EB;  --success-fg: #0A5A40;
+  --warning: #A85F00;  --warning-subtle: #FDF1DA;  --warning-fg: #7A4A00;
+  --danger:  #C62D2D;  --danger-subtle:  #FCE9E9;  --danger-fg:  #8E1F1F;
+  --info:    #1D62A6;  --info-subtle:    #E7F0F9;  --info-fg:    #164E7E;
 
-  --shadow-1: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06);
-  --shadow-2: 0 2px 4px rgb(15 23 42 / 0.04), 0 4px 12px rgb(15 23 42 / 0.08);
-  --shadow-3: 0 8px 16px rgb(15 23 42 / 0.06), 0 16px 40px rgb(15 23 42 / 0.10);
+  --shadow-1: 0 1px 0 rgb(24 25 29 / 0.06), 0 1px 3px rgb(24 25 29 / 0.05);
+  --shadow-2: 0 2px 0 rgb(24 25 29 / 0.04), 0 12px 28px -12px rgb(24 25 29 / 0.22);
+  --shadow-3: 0 24px 60px -24px rgb(24 25 29 / 0.35);
 }
 
 @layer base {
@@ -56,14 +60,34 @@
   h1, h2, h3, h4 {
     @apply font-display text-ink;
   }
-  /* Visible keyboard focus everywhere. Non-negotiable quality floor. */
-  :focus-visible {
+  /* Visible keyboard focus everywhere. Non-negotiable quality floor.
+     Text fields draw their own focus state (green border + soft ring). */
+  :focus-visible:not(input):not(select):not(textarea) {
     @apply outline-none ring-2 ring-brand-primary ring-offset-2 ring-offset-surface;
+  }
+  input:focus-visible, select:focus-visible, textarea:focus-visible {
+    @apply outline-none;
   }
   /* Money, kWh, voltage — always aligned in columns. */
   .numeric {
     @apply font-mono tabular-nums;
   }
+}
+
+@layer components {
+  /* Home hero: the route draws once, then the charging pin drops in. */
+  .route-draw {
+    stroke-dasharray: 720;
+    stroke-dashoffset: 720;
+    animation: route-draw 1.6s 0.3s cubic-bezier(0.5, 0.1, 0.2, 1) forwards;
+  }
+  .pin-drop {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: pin-drop 0.4s 1.8s both cubic-bezier(0.3, 1.6, 0.6, 1);
+  }
+  @keyframes route-draw { to { stroke-dashoffset: 0; } }
+  @keyframes pin-drop { from { transform: scale(0); opacity: 0; } }
 }
 
 @layer utilities {
@@ -74,5 +98,59 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
+  }
+}
+
+/* ------------------------------------------------------------------ Bangla
+ * When the language switch is on বাংলা, <html lang="bn"> is set. Latin glyphs
+ * (numbers, ৳ amounts in mono, IDs) keep their own fonts; Bangla glyphs fall
+ * through to Hind Siliguri in every stack. Bangla needs more vertical room
+ * for its matras and conjuncts, and no negative tracking.
+ */
+@layer base {
+  html:lang(bn) body {
+    line-height: 1.7;
+  }
+  html:lang(bn) h1,
+  html:lang(bn) h2,
+  html:lang(bn) h3,
+  html:lang(bn) .font-display {
+    letter-spacing: 0;
+    line-height: 1.3;
+  }
+}
+@layer utilities {
+  /* Tight leading classes would clip Bangla glyphs: open them up. */
+  html:lang(bn) .leading-none,
+  html:lang(bn) .leading-tight,
+  html:lang(bn) .leading-snug {
+    line-height: 1.35;
+  }
+  html:lang(bn) .tracking-tight,
+  html:lang(bn) .tracking-tighter {
+    letter-spacing: 0;
+  }
+  /* Hind Siliguri sets wider than condensed Barlow: scale the largest sizes. */
+  html:lang(bn) .text-hero {
+    font-size: clamp(2.25rem, 5.2vw, 4rem);
+    line-height: 1.25;
+    letter-spacing: 0;
+  }
+  html:lang(bn) .text-display-lg {
+    font-size: 2.5rem;
+    line-height: 1.3;
+  }
+  html:lang(bn) .text-display {
+    font-size: 2rem;
+    line-height: 1.3;
+  }
+  /* Bangla glyphs read small at 13px: give captions one more pixel. */
+  html:lang(bn) .text-caption {
+    font-size: 0.875rem;
+  }
+  html:lang(bn) .text-h1,
+  html:lang(bn) .text-h2,
+  html:lang(bn) .text-h3 {
+    line-height: 1.35;
   }
 }

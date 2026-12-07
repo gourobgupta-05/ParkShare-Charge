@@ -52,8 +52,8 @@ export default function OperatingHoursEditor({ property, onSaved }) {
           </p>
         </div>
         <span
-          className={`shrink-0 rounded-full px-2 py-0.5 text-caption font-medium text-white ${
-            isMall ? 'bg-property-mall' : 'bg-property-residential'
+          className={`shrink-0 rounded-full px-2 py-0.5 text-caption font-medium ${
+            isMall ? 'bg-property-mall text-ink' : 'bg-property-residential text-white'
           }`}
         >
           {isMall ? 'Mall' : 'Residential'}

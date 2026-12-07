@@ -4,6 +4,12 @@
  */
 import { ROLES } from '@/lib/constants';
 
-const links = [];
+// [GG] pages that existed but had no menu entry.
+const links = [
+  { href: '/bookings', label: 'Bookings', roles: [ROLES.DRIVER, ROLES.HOST], owner: 'GG' },
+  { href: '/host/availability', label: 'Calendar', roles: [ROLES.HOST], owner: 'GG' },
+  { href: '/host/reviews', label: 'Reviews', roles: [ROLES.HOST], owner: 'GG' },
+  { href: '/admin/tariffs', label: 'Tariffs', roles: [ROLES.ADMIN], owner: 'GG' },
+];
 
 export default links;

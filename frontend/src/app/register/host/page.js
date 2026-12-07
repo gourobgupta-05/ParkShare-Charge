@@ -8,10 +8,13 @@ import { PROPERTY_TYPE, PLATFORM } from '@/lib/constants';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Alert from '@/components/ui/Alert';
-import Card, { CardBody } from '@/components/ui/Card';
+import FormSection from '@/components/ui/FormSection';
+import AuthLayout from '@/components/auth/AuthLayout';
 import { cn } from '@/lib/formatters';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 export default function RegisterHostPage() {
+  const { t } = useLanguage();
   const { registerHost } = useAuth();
   const router = useRouter();
   const [form, setForm] = useState({
@@ -61,78 +64,93 @@ export default function RegisterHostPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-lg flex-col justify-center px-6 py-10">
-      <h1 className="text-h1">List your space</h1>
-      <p className="mt-1 text-body text-ink-muted">
-        You&apos;ll complete document verification before your listing goes live.
-      </p>
+    <AuthLayout
+      wide
+      title={t('auth.host.title')}
+      subtitle={t('auth.host.subtitle')}
+      panelBn="হোস্টদের জন্য"
+      panelTitle={t('auth.host.panelTitle')}
+      panelBody={t('auth.host.panelBody')}
+      footer={
+        <>
+          {t('auth.host.footerLead')}{' '}
+          <Link href="/register/driver" className="font-medium text-ink-brand underline underline-offset-4">{t('auth.host.asDriver')}</Link>
+          <span className="mx-2">{t('auth.or')}</span>
+          <Link href="/login" className="font-medium text-ink-brand underline underline-offset-4">{t('auth.driver.signIn')}</Link>
+        </>
+      }
+    >
+      <form onSubmit={submit} className="flex flex-col gap-8">
+        {error && <Alert tone="danger">{error}</Alert>}
 
-      <Card className="mt-6">
-        <CardBody>
-          <form onSubmit={submit} className="flex flex-col gap-4">
-            {error && <Alert tone="danger">{error}</Alert>}
-
-            {/* Category selection drives the whole host experience downstream */}
-            <div>
-              <p className="mb-2 text-caption font-medium text-ink">What are you listing?</p>
-              <div className="grid grid-cols-2 gap-3">
-                {[
-                  { value: PROPERTY_TYPE.RESIDENTIAL, title: 'Residential', sub: 'A garage or driveway slot' },
-                  { value: PROPERTY_TYPE.MALL, title: 'Commercial mall', sub: 'Basement or multi-bay parking' },
-                ].map((opt) => (
-                  <button
-                    type="button"
-                    key={opt.value}
-                    onClick={() => setForm((f) => ({ ...f, propertyType: opt.value }))}
+        {/* Category selection drives the whole host experience downstream */}
+        <FormSection step={1} title={t('auth.host.s1t')} description={t('auth.host.s1d')}>
+          <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label={t('auth.host.typeGroup')}>
+            {[
+              { value: PROPERTY_TYPE.RESIDENTIAL, title: t('auth.host.resTitle'), sub: t('auth.host.resSub') },
+              { value: PROPERTY_TYPE.MALL, title: t('auth.host.mallTitle'), sub: t('auth.host.mallSub') },
+            ].map((opt) => {
+              const selected = form.propertyType === opt.value;
+              return (
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  key={opt.value}
+                  onClick={() => setForm((f) => ({ ...f, propertyType: opt.value }))}
+                  className={cn(
+                    'flex items-start gap-3 rounded-lg border-2 p-4 text-left transition-colors duration-fast',
+                    selected ? 'border-brand-primary bg-brand-primary-subtle' : 'border-line bg-surface-raised hover:border-line-strong'
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
                     className={cn(
-                      'rounded-lg border p-3 text-left transition-colors duration-fast',
-                      form.propertyType === opt.value
-                        ? 'border-brand-primary bg-brand-primary-subtle'
-                        : 'border-line hover:border-line-strong'
+                      'mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2',
+                      selected ? 'border-brand-primary' : 'border-line-strong'
                     )}
                   >
-                    <span className="block text-body font-medium text-ink">{opt.title}</span>
+                    {selected && <span className="h-2.5 w-2.5 rounded-full bg-brand-primary" />}
+                  </span>
+                  <span>
+                    <span className="block font-display text-h3 text-ink">{opt.title}</span>
                     <span className="mt-0.5 block text-caption text-ink-muted">{opt.sub}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {isMall && (
+            <Input label={t('fields.businessName')} name="businessName" value={form.businessName} onChange={change} placeholder={t('fields.businessNamePh')} />
+          )}
+        </FormSection>
 
-            <Input label="Full name" name="name" value={form.name} onChange={change} error={fieldErrors.name} required />
-            {isMall && (
-              <Input label="Business name" name="businessName" value={form.businessName} onChange={change} placeholder="Jamuna Future Park" />
-            )}
-            <Input label="Email" name="email" type="email" value={form.email} onChange={change} error={fieldErrors.email} required />
-            <Input label="Mobile number" name="phone" value={form.phone} onChange={change} error={fieldErrors.phone} placeholder="01XXXXXXXXX" required />
-            <Input label="Password" name="password" type="password" value={form.password} onChange={change} error={fieldErrors.password} hint="At least 8 characters with a letter and a number" required />
+        <FormSection step={2} title={t('auth.host.s2t')} description={t('auth.host.s2d')}>
+          <Input label={t('fields.fullName')} name="name" value={form.name} onChange={change} error={fieldErrors.name} required autoComplete="name" />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input label={t('fields.email')} name="email" type="email" value={form.email} onChange={change} error={fieldErrors.email} required autoComplete="email" />
+            <Input label={t('fields.phone')} name="phone" value={form.phone} onChange={change} error={fieldErrors.phone} placeholder="01XXXXXXXXX" required autoComplete="tel" />
+          </div>
+          <Input label={t('fields.password')} name="password" type="password" value={form.password} onChange={change} error={fieldErrors.password} hint={t('fields.passwordHint')} required autoComplete="new-password" />
+        </FormSection>
 
-            <div className="mt-2 border-t border-line pt-4">
-              <p className="text-overline uppercase text-ink-muted">Where is it?</p>
-              <div className="mt-3 flex flex-col gap-3">
-                <Input label="Street address" name="line1" value={form.line1} onChange={change} required />
-                <div className="grid grid-cols-2 gap-3">
-                  <Input label="Area" name="area" value={form.area} onChange={change} placeholder="Dhanmondi" />
-                  <Input label="City" name="city" value={form.city} onChange={change} />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <Input label="Latitude" name="latitude" value={form.latitude} onChange={change} error={fieldErrors.latitude} />
-                  <Input label="Longitude" name="longitude" value={form.longitude} onChange={change} error={fieldErrors.longitude} />
-                </div>
-                <Button type="button" variant="outline" size="sm" onClick={useMyLocation}>
-                  Use my current location
-                </Button>
-              </div>
-            </div>
+        <FormSection step={3} title={t('auth.host.s3t')} description={t('auth.host.s3d')}>
+          <Input label={t('fields.street')} name="line1" value={form.line1} onChange={change} required />
+          <div className="grid grid-cols-2 gap-4">
+            <Input label={t('fields.area')} name="area" value={form.area} onChange={change} placeholder={t('fields.areaPh')} />
+            <Input label={t('fields.city')} name="city" value={form.city} onChange={change} />
+            <Input label={t('fields.latitude')} name="latitude" value={form.latitude} onChange={change} error={fieldErrors.latitude} />
+            <Input label={t('fields.longitude')} name="longitude" value={form.longitude} onChange={change} error={fieldErrors.longitude} />
+          </div>
+          <div>
+            <Button type="button" variant="outline" size="sm" onClick={useMyLocation}>
+              {t('fields.useLocation')}
+            </Button>
+          </div>
+        </FormSection>
 
-            <Button type="submit" isLoading={busy} fullWidth>Create host account</Button>
-          </form>
-        </CardBody>
-      </Card>
-
-      <p className="mt-5 text-caption text-ink-muted">
-        Looking to park instead?{' '}
-        <Link href="/register/driver" className="text-ink-brand underline">Register as a driver</Link>
-      </p>
-    </main>
+        <Button type="submit" size="lg" isLoading={busy} fullWidth>{t('auth.host.submit')}</Button>
+      </form>
+    </AuthLayout>
   );
 }

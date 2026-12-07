@@ -13,8 +13,10 @@ import Alert from '@/components/ui/Alert';
 import { formatMoney, cn } from '@/lib/formatters';
 import { priceBooking } from '@/features/tariff/api/tariff.api';
 import { applyCode, removeCode } from '../api/promo.api';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 export default function PromoCodeField({ booking, onApplied }) {
+  const { t } = useLanguage();
   const applied = booking?.promo?.code;
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -68,11 +70,11 @@ export default function PromoCodeField({ booking, onApplied }) {
         <div className="min-w-0">
           <p className="numeric text-body font-medium text-ink-brand">{applied}</p>
           <p className="text-caption text-ink-muted">
-            {formatMoney(booking.promo.discountPoisha)} off this booking
+            {t('promo.off', { amount: formatMoney(booking.promo.discountPoisha) })}
           </p>
         </div>
         <Button size="sm" variant="ghost" onClick={remove} isLoading={busy}>
-          Remove
+          {t('promo.remove')}
         </Button>
       </div>
     );
@@ -81,7 +83,7 @@ export default function PromoCodeField({ booking, onApplied }) {
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor="promo-code" className="text-caption font-medium text-ink">
-        Promo code
+        {t('promo.label')}
       </label>
 
       <div className="flex gap-2">
@@ -99,7 +101,7 @@ export default function PromoCodeField({ booking, onApplied }) {
           )}
         />
         <Button onClick={apply} isLoading={busy} disabled={!code.trim()} variant="outline">
-          Apply
+          {t('promo.apply')}
         </Button>
       </div>
 

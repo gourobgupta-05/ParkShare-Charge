@@ -23,7 +23,7 @@ export default function OfferStrip({ propertyType, onPick }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-overline uppercase text-ink-muted">Partner offers</p>
+      <p className="text-caption font-medium text-ink-muted">Partner offers</p>
       <div className="flex gap-2 overflow-x-auto pb-1">
         {offers.map((o) => (
           <button

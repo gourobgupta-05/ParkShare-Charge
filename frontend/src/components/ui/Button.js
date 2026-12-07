@@ -4,20 +4,38 @@
  */
 import { cn } from '@/lib/formatters';
 
+// Solid variants sit on a darker "pressed base" and lift 1px on hover.
+const SOLID = 'shadow-press hover:-translate-y-px active:translate-y-0 active:shadow-none';
+
 const VARIANTS = {
-  primary: 'bg-brand-primary text-white hover:bg-brand-primary-hover shadow-1',
-  secondary: 'bg-surface-inverse text-ink-inverse hover:bg-brand-secondary-soft',
-  outline: 'border border-line-strong bg-surface text-ink hover:bg-surface-sunken',
+  primary: `bg-brand-primary text-white hover:bg-brand-primary-hover ${SOLID}`,
+  secondary: `bg-surface-inverse text-ink-inverse hover:bg-ink-muted ${SOLID}`,
+  outline: 'border-2 border-ink bg-transparent text-ink hover:bg-ink hover:text-ink-inverse',
   ghost: 'text-ink-muted hover:bg-surface-sunken hover:text-ink',
-  danger: 'bg-danger text-white hover:opacity-90',
-  accent: 'bg-brand-accent text-white hover:opacity-90',
+  danger: `bg-danger text-white hover:bg-danger-fg ${SOLID}`,
+  // Marigold is a fill only: ink text on top, never white.
+  accent: `bg-brand-accent text-ink hover:brightness-95 ${SOLID}`,
 };
 
+const BASE = cn(
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-display',
+  'transition duration-fast disabled:pointer-events-none disabled:opacity-50'
+);
+
 const SIZES = {
-  sm: 'h-8 px-3 text-caption',
-  md: 'h-10 px-4 text-body',
-  lg: 'h-12 px-6 text-body',
+  sm: 'h-9 px-4 text-btn-sm',
+  md: 'h-11 px-5 text-btn-md',
+  lg: 'h-[3.25rem] px-7 text-btn-lg',
 };
+
+/**
+ * The same look for a <Link> or <a>, so a link that acts as a button isn't
+ * wrapped in a real <button> (nested interactive elements).
+ *   <Link href="/search" className={buttonStyles({ size: 'lg' })}>Find parking</Link>
+ */
+export function buttonStyles({ variant = 'primary', size = 'md', fullWidth = false, className } = {}) {
+  return cn(BASE, VARIANTS[variant], SIZES[size], fullWidth && 'w-full', className);
+}
 
 export default function Button({
   variant = 'primary',
@@ -31,14 +49,7 @@ export default function Button({
 }) {
   return (
     <button
-      className={cn(
-        'inline-flex items-center justify-center gap-2 rounded font-medium',
-        'transition-colors duration-fast disabled:cursor-not-allowed disabled:opacity-50',
-        VARIANTS[variant],
-        SIZES[size],
-        fullWidth && 'w-full',
-        className
-      )}
+      className={buttonStyles({ variant, size, fullWidth, className })}
       disabled={disabled || isLoading}
       {...props}
     >

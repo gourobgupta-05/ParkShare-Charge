@@ -4,16 +4,18 @@
  * 1–5 km, matching the $geoNear maxDistance the backend enforces.
  */
 import { PLATFORM } from '@/lib/constants';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 const MIN = PLATFORM.SEARCH_RADIUS_MIN_KM;
 const MAX = PLATFORM.SEARCH_RADIUS_MAX_KM;
 
 export default function RadiusSlider({ value, onChange, disabled }) {
+  const { t } = useLanguage();
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between">
         <label htmlFor="radius" className="text-caption font-medium text-ink">
-          Search radius
+          {t('search.radius')}
         </label>
         <span className="numeric text-caption text-ink-brand">{value} km</span>
       </div>
@@ -31,7 +33,7 @@ export default function RadiusSlider({ value, onChange, disabled }) {
         aria-valuemin={MIN}
         aria-valuemax={MAX}
         aria-valuenow={value}
-        aria-label={`Search radius, ${value} kilometres`}
+        aria-label={t('search.radiusAria', { value })}
       />
 
       <div className="flex justify-between text-caption text-ink-subtle">

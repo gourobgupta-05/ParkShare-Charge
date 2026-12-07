@@ -9,10 +9,12 @@ import Link from 'next/link';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
+import FormSection from '@/components/ui/FormSection';
 import Alert from '@/components/ui/Alert';
 import Card, { CardHeader, CardBody } from '@/components/ui/Card';
 import { CONNECTOR_TYPE, PLATFORM } from '@/lib/constants';
 import { provisionSpace } from '../api/hostVerification.api';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 const CONNECTORS = [
   { value: '', label: 'Select connector' },
@@ -28,6 +30,7 @@ const EMPTY = {
 };
 
 export default function SpaceProvisionForm({ onCreated }) {
+  const { t } = useLanguage();
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -39,7 +42,7 @@ export default function SpaceProvisionForm({ onCreated }) {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => setForm((f) => ({ ...f, latitude: pos.coords.latitude, longitude: pos.coords.longitude })),
-      () => setError('Could not read your location. Enter the coordinates manually.')
+      () => setError(t('spaceForm.noGps'))
     );
   }
 
@@ -72,7 +75,7 @@ export default function SpaceProvisionForm({ onCreated }) {
             }
           : {},
       });
-      setMessage(`"${property.title}" created — open its calendar, then publish it`);
+      setMessage(t('spaceForm.created', { title: property.title }));
       setForm(EMPTY);
       onCreated?.(property);
     } catch (err) {
@@ -84,76 +87,81 @@ export default function SpaceProvisionForm({ onCreated }) {
 
   return (
     <Card>
-      <CardHeader title="Add a space" subtitle="You can publish it once you are verified" />
-      <CardBody className="grid gap-3 sm:grid-cols-2">
+      <CardHeader title={t('spaceForm.title')} subtitle={t('spaceForm.sub')} />
+      <CardBody className="flex flex-col gap-8">
         {message && (
-          <div className="sm:col-span-2">
-            <Alert tone="success">
-              {message}{' '}
-              <Link href="/host/availability" className="font-medium underline">
-                Open the calendar
-              </Link>
-            </Alert>
-          </div>
+          <Alert tone="success">
+            {message}{' '}
+            <Link href="/host/availability" className="font-medium underline">
+              {t('spaceForm.openCal')}
+            </Link>
+          </Alert>
         )}
-        {error && <div className="sm:col-span-2"><Alert tone="danger">{error}</Alert></div>}
+        {error && <Alert tone="danger">{error}</Alert>}
 
-        <Input label="Name" name="title" value={form.title} onChange={change} placeholder="Dhanmondi 27 covered garage" />
-        <Input label="Price per hour (BDT)" name="priceTaka" type="number" value={form.priceTaka} onChange={change} />
-        <Input label="Street address" name="line1" value={form.line1} onChange={change} className="sm:col-span-2" />
-        <Input label="Area" name="area" value={form.area} onChange={change} placeholder="Dhanmondi" />
-        <Input label="City" name="city" value={form.city} onChange={change} />
-        <Input label="Latitude" name="latitude" value={form.latitude} onChange={change} />
-        <Input label="Longitude" name="longitude" value={form.longitude} onChange={change} />
-
-        <div className="sm:col-span-2">
-          <Button type="button" variant="outline" size="sm" onClick={useMyLocation}>
-            Use my current location
-          </Button>
-        </div>
-
-        <div className="sm:col-span-2 border-t border-line pt-3">
-          <p className="text-caption font-medium text-ink">Gate coordinates (optional)</p>
-          <p className="text-caption text-ink-muted">
-            Drivers are routed here rather than to the map pin — worth setting for basements and gated compounds.
-          </p>
-          <div className="mt-2 grid gap-3 sm:grid-cols-2">
-            <Input label="Gate latitude" name="entranceLatitude" value={form.entranceLatitude} onChange={change} />
-            <Input label="Gate longitude" name="entranceLongitude" value={form.entranceLongitude} onChange={change} />
-            <Input
-              label="Entrance note"
-              name="entranceInstructions"
-              value={form.entranceInstructions}
-              onChange={change}
-              placeholder="Blue gate beside the pharmacy"
-              className="sm:col-span-2"
-            />
+        <FormSection step={1} title={t('spaceForm.s1t')} description={t('spaceForm.s1d')}>
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <Input label={t('spaceForm.name')} name="title" value={form.title} onChange={change} placeholder={t('spaceForm.namePh')} />
+            <Input label={t('spaceForm.price')} name="priceTaka" type="number" value={form.priceTaka} onChange={change} />
           </div>
-        </div>
+        </FormSection>
 
-        <div className="sm:col-span-2 border-t border-line pt-3">
-          <label className="flex cursor-pointer items-center gap-2">
+        <FormSection step={2} title={t('spaceForm.s2t')} description={t('spaceForm.s2d')}>
+          <Input label={t('fields.street')} name="line1" value={form.line1} onChange={change} />
+          <div className="grid grid-cols-2 gap-4">
+            <Input label={t('fields.area')} name="area" value={form.area} onChange={change} placeholder={t('fields.areaPh')} />
+            <Input label={t('fields.city')} name="city" value={form.city} onChange={change} />
+            <Input label={t('fields.latitude')} name="latitude" value={form.latitude} onChange={change} />
+            <Input label={t('fields.longitude')} name="longitude" value={form.longitude} onChange={change} />
+          </div>
+          <div>
+            <Button type="button" variant="outline" size="sm" onClick={useMyLocation}>
+              {t('fields.useLocation')}
+            </Button>
+          </div>
+        </FormSection>
+
+        <FormSection
+          step={3}
+          title={t('spaceForm.s3t')}
+          description={t('spaceForm.s3d')}
+        >
+          <div className="grid grid-cols-2 gap-4">
+            <Input label={t('spaceForm.gateLat')} name="entranceLatitude" value={form.entranceLatitude} onChange={change} />
+            <Input label={t('spaceForm.gateLng')} name="entranceLongitude" value={form.entranceLongitude} onChange={change} />
+          </div>
+          <Input
+            label={t('spaceForm.note')}
+            name="entranceInstructions"
+            value={form.entranceInstructions}
+            onChange={change}
+            placeholder={t('spaceForm.notePh')}
+          />
+        </FormSection>
+
+        <FormSection step={4} title={t('spaceForm.s4t')} description={t('spaceForm.s4d')}>
+          <label className="flex cursor-pointer items-center gap-3 rounded-lg border-1.5 border-line bg-surface p-4 hover:border-line-strong">
             <input
               type="checkbox"
-              className="h-4 w-4 accent-brand-primary"
+              className="h-5 w-5 accent-brand-primary"
               checked={form.hasCharger}
               onChange={(e) => setForm((f) => ({ ...f, hasCharger: e.target.checked }))}
             />
-            <span className="text-body text-ink">This space has an EV charger</span>
+            <span className="text-body font-medium text-ink">{t('spaceForm.hasCharger')}</span>
           </label>
 
           {form.hasCharger && (
-            <div className="mt-3 grid gap-3 sm:grid-cols-3">
-              <Input label="Power (kW)" name="kw" type="number" value={form.kw} onChange={change} />
+            <div className="grid animate-rise-in gap-4 sm:grid-cols-3">
+              <Input label={t('spaceForm.kw')} name="kw" type="number" value={form.kw} onChange={change} />
               <Select
-                label="Connector"
+                label={t('fields.connector')}
                 name="connectorType"
                 value={form.connectorType}
                 onChange={change}
-                options={CONNECTORS}
+                options={CONNECTORS.map((o) => (o.value ? o : { ...o, label: t('spaceForm.selectConnector') }))}
               />
               <Input
-                label="Overhead (৳/kWh)"
+                label={t('spaceForm.overhead')}
                 name="overheadTaka"
                 type="number"
                 step="0.10"
@@ -162,11 +170,11 @@ export default function SpaceProvisionForm({ onCreated }) {
               />
             </div>
           )}
-        </div>
+        </FormSection>
 
-        <div className="sm:col-span-2">
-          <Button onClick={create} isLoading={busy} disabled={!form.title.trim() || !form.line1.trim()}>
-            Create space
+        <div className="border-t border-line pt-6">
+          <Button size="lg" onClick={create} isLoading={busy} disabled={!form.title.trim() || !form.line1.trim()}>
+            {t('spaceForm.create')}
           </Button>
         </div>
       </CardBody>

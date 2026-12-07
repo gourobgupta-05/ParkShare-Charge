@@ -8,21 +8,23 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ERROR_CODES, PLATFORM } from '@/lib/constants';
-import { formatDuration } from '@/lib/formatters';
 import Button from '@/components/ui/Button';
 import Alert from '@/components/ui/Alert';
 import { createBooking } from '../api/calendar.api';
+import { useLanguage, formatDurationT } from '@/i18n/LanguageProvider';
 
 export default function IntervalPicker({ propertyId, selection, onClear, onConflict, mallHoursBlocked }) {
+  const { t } = useLanguage();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
   if (!selection) {
     return (
-      <p className="rounded-lg border border-dashed border-line bg-surface-sunken px-4 py-3 text-caption text-ink-muted">
-        Pick one or more slots above to build your booking window.
-      </p>
+      <div className="rounded-lg border-2 border-dashed border-line bg-surface-raised p-5">
+        <p className="font-display text-h2 text-ink">{t('picker.title')}</p>
+        <p className="mt-1 text-body text-ink-muted">{t('picker.empty')}</p>
+      </div>
     );
   }
 
@@ -47,19 +49,22 @@ export default function IntervalPicker({ propertyId, selection, onClear, onConfl
   const tooShort = !selection.meetsMinimum;
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface-raised p-4">
-      <div className="flex items-baseline justify-between">
+    <div className="flex animate-rise-in flex-col gap-4 rounded-lg border-2 border-brand-primary bg-surface-raised p-5 shadow-2">
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="numeric text-h3 text-ink">
-            {selection.startLabel} – {selection.endLabel}
+          <p className="text-caption font-medium text-ink-muted">{t('picker.title')}</p>
+          <p className="mt-1 font-display text-display text-ink">
+            {t('picker.range', { start: selection.startLabel, end: selection.endLabel })}
           </p>
           <p className="text-caption text-ink-muted">
-            {formatDuration(selection.minutes)} · {selection.slotCount} slot
-            {selection.slotCount === 1 ? '' : 's'}
+            {t(selection.slotCount === 1 ? 'picker.slotOne' : 'picker.slots', {
+              duration: formatDurationT(selection.minutes, t),
+              count: selection.slotCount,
+            })}
           </p>
         </div>
-        <button type="button" onClick={onClear} className="text-caption text-ink-muted underline hover:text-ink">
-          Clear
+        <button type="button" onClick={onClear} className="rounded text-caption font-medium text-ink-muted underline underline-offset-4 hover:text-ink">
+          {t('picker.clear')}
         </button>
       </div>
 
@@ -67,7 +72,7 @@ export default function IntervalPicker({ propertyId, selection, onClear, onConfl
 
       {tooShort && (
         <Alert tone="warning">
-          Bookings run for at least {PLATFORM.MIN_BOOKING_MINUTES} minutes. Select another slot.
+          {t('picker.tooShort', { min: PLATFORM.MIN_BOOKING_MINUTES })}
         </Alert>
       )}
 
@@ -78,11 +83,11 @@ export default function IntervalPicker({ propertyId, selection, onClear, onConfl
         fullWidth
         size="lg"
       >
-        Hold this slot
+        {t('picker.hold')}
       </Button>
 
       <p className="text-caption text-ink-subtle">
-        The slot is held for 10 minutes while you pay. Unpaid holds are released automatically.
+        {t('picker.holdNote')}
       </p>
     </div>
   );

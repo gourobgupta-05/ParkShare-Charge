@@ -11,12 +11,14 @@
  */
 import { useMemo } from 'react';
 import { cn } from '@/lib/formatters';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 const WIDTH = 600;
 const HEIGHT = 160;
 const PAD = { top: 12, right: 8, bottom: 18, left: 34 };
 
 export default function LivePowerChart({ readings = [], isRunning, metric = 'kw' }) {
+  const { t } = useLanguage();
   const { path, areaPath, points, maxValue, cursor } = useMemo(() => {
     if (!readings.length) return { path: '', areaPath: '', points: [], maxValue: 0, cursor: null };
 
@@ -60,10 +62,10 @@ export default function LivePowerChart({ readings = [], isRunning, metric = 'kw'
         role="img"
         aria-label={`Live ${unit} chart, currently ${points[points.length - 1]?.value.toFixed(2)} ${unit}`}
       >
-        {gridLines.map((t) => {
-          const y = PAD.top + (HEIGHT - PAD.top - PAD.bottom) * t;
+        {gridLines.map((frac) => {
+          const y = PAD.top + (HEIGHT - PAD.top - PAD.bottom) * frac;
           return (
-            <g key={t}>
+            <g key={frac}>
               <line
                 x1={PAD.left}
                 x2={WIDTH - PAD.right}
@@ -80,7 +82,7 @@ export default function LivePowerChart({ readings = [], isRunning, metric = 'kw'
                 className="fill-ink-subtle"
                 style={{ fontSize: '9px' }}
               >
-                {(maxValue * (1 - t)).toFixed(maxValue > 50 ? 0 : 1)}
+                {(maxValue * (1 - frac)).toFixed(maxValue > 50 ? 0 : 1)}
               </text>
             </g>
           );
@@ -108,7 +110,7 @@ export default function LivePowerChart({ readings = [], isRunning, metric = 'kw'
 
       <div className="flex items-center justify-between px-2 pb-1">
         <span className="text-caption text-ink-subtle">
-          last {readings.length} reading{readings.length === 1 ? '' : 's'}
+          {readings.length === 1 ? t('charging.readingOne') : t('charging.readings', { count: readings.length })}
         </span>
         <span className="numeric text-caption text-ink">
           {points[points.length - 1]?.value.toFixed(2)} {unit}

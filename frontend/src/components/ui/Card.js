@@ -5,8 +5,10 @@ export default function Card({ className, children, inverse = false, ...props })
   return (
     <div
       className={cn(
-        'rounded-lg border shadow-1',
-        inverse ? 'border-brand-secondary-soft bg-surface-inverse text-ink-inverse' : 'border-line bg-surface-raised',
+        'overflow-hidden rounded-lg border shadow-1',
+        inverse
+          ? 'border-transparent bg-surface-inverse text-ink-inverse'
+          : 'border-line bg-surface-raised',
         className
       )}
       {...props}
@@ -18,9 +20,9 @@ export default function Card({ className, children, inverse = false, ...props })
 
 export function CardHeader({ title, subtitle, action }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
-      <div>
-        <h3 className="text-h3">{title}</h3>
+    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-4 sm:px-6">
+      <div className="min-w-0">
+        <h3 className="font-display text-h2">{title}</h3>
         {subtitle && <p className="mt-0.5 text-caption text-ink-muted">{subtitle}</p>}
       </div>
       {action}
@@ -29,5 +31,5 @@ export function CardHeader({ title, subtitle, action }) {
 }
 
 export function CardBody({ className, children }) {
-  return <div className={cn('px-5 py-4', className)}>{children}</div>;
+  return <div className={cn('px-5 py-5 sm:px-6', className)}>{children}</div>;
 }

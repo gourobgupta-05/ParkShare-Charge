@@ -20,8 +20,10 @@ import { getSession, startSession } from '../api/iot.api';
 import LivePowerChart from './LivePowerChart';
 import VoltageGauge from './VoltageGauge';
 import RemoteShutdownButton from './RemoteShutdownButton';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 export default function ChargingSessionPanel({ booking }) {
+  const { t } = useLanguage();
   const [session, setSession] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [starting, setStarting] = useState(false);
@@ -65,18 +67,18 @@ export default function ChargingSessionPanel({ booking }) {
   if (isLoading) {
     return (
       <div className="rounded-lg border border-line bg-surface-raised p-6">
-        <Spinner label="Checking the charger" />
+        <Spinner label={t('charging.checking')} />
       </div>
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-brand-secondary-soft bg-surface-inverse">
-      <header className="flex items-center justify-between gap-3 border-b border-brand-secondary-soft px-4 py-3">
+    <div className="overflow-hidden rounded-lg border border-ink-inverse/10 bg-surface-inverse">
+      <header className="flex items-center justify-between gap-3 border-b border-ink-inverse/10 px-4 py-3">
         <div>
-          <p className="text-overline uppercase text-ink-inverse/60">Charging</p>
-          <p className="text-h3 text-ink-inverse">
-            {isRunning ? 'Power flowing' : session ? 'Charger idle' : 'Not started'}
+          <p className="text-caption font-medium text-ink-inverse/60">{t('charging.label')}</p>
+          <p className="font-display text-h1 text-ink-inverse">
+            {isRunning ? t('charging.flowing') : session ? t('charging.idle') : t('charging.notStarted')}
           </p>
         </div>
 
@@ -85,10 +87,10 @@ export default function ChargingSessionPanel({ booking }) {
             'flex items-center gap-1.5 rounded-full px-2 py-0.5 text-caption font-medium',
             isRunning
               ? 'bg-brand-primary text-white animate-charge-pulse'
-              : 'bg-brand-secondary-soft text-ink-inverse/70'
+              : 'bg-ink-inverse/10 text-ink-inverse/70'
           )}
         >
-          {isConnected ? 'live' : 'offline'}
+          {isConnected ? t('charging.live') : t('charging.offline')}
         </span>
       </header>
 
@@ -97,7 +99,7 @@ export default function ChargingSessionPanel({ booking }) {
         {socketError && <Alert tone="warning">{socketError}</Alert>}
         {fault && (
           <Alert tone="danger">
-            Charger reported a fault: {fault.faultCode.replace(/_/g, ' ').toLowerCase()}.
+            {t('charging.fault', { code: fault.faultCode.replace(/_/g, ' ').toLowerCase() })}
           </Alert>
         )}
 
@@ -105,11 +107,11 @@ export default function ChargingSessionPanel({ booking }) {
           <>
             <p className="text-body text-ink-inverse/70">
               {canCharge
-                ? 'Plug in, then start the charge to begin metering.'
-                : 'Check in at the space before starting a charge.'}
+                ? t('charging.plugIn')
+                : t('charging.checkInFirst')}
             </p>
             <Button onClick={begin} isLoading={starting} disabled={!canCharge} size="lg">
-              Start charging
+              {t('charging.start')}
             </Button>
           </>
         ) : (
@@ -118,9 +120,9 @@ export default function ChargingSessionPanel({ booking }) {
 
             <div className="flex gap-2">
               {[
-                { key: 'kw', label: 'Power' },
-                { key: 'voltage', label: 'Voltage' },
-                { key: 'current', label: 'Current' },
+                { key: 'kw', label: t('charging.power') },
+                { key: 'voltage', label: t('charging.voltage') },
+                { key: 'current', label: t('charging.current') },
               ].map((m) => (
                 <button
                   key={m.key}
@@ -130,7 +132,7 @@ export default function ChargingSessionPanel({ booking }) {
                     'rounded-full px-3 py-1 text-caption font-medium transition-colors duration-fast',
                     metric === m.key
                       ? 'bg-brand-primary text-white'
-                      : 'bg-brand-secondary-soft text-ink-inverse/70 hover:text-ink-inverse'
+                      : 'bg-ink-inverse/10 text-ink-inverse/70 hover:text-ink-inverse'
                   )}
                 >
                   {m.label}

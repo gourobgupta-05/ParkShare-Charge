@@ -10,8 +10,11 @@ import Select from '@/components/ui/Select';
 import Alert from '@/components/ui/Alert';
 import Card, { CardHeader, CardBody } from '@/components/ui/Card';
 import { ROLES } from '@/lib/constants';
+import PageHeader from '@/components/ui/PageHeader';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 function ProfileScreen() {
+  const { t } = useLanguage();
   const { user, setUser, logout } = useAuth();
   const [profile, setProfile] = useState({ name: user.name, phone: user.phone });
   const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '' });
@@ -31,7 +34,7 @@ function ProfileScreen() {
     e.preventDefault(); setBusy('profile'); setError(null);
     try {
       const data = await api.patch('/profile', profile);
-      setUser(data.user); flash('Profile updated');
+      setUser(data.user); flash(t('profile.updated'));
     } catch (err) { setError(err.message); } finally { setBusy(null); }
   }
 
@@ -39,7 +42,7 @@ function ProfileScreen() {
     e.preventDefault(); setBusy('password'); setError(null);
     try {
       await api.patch('/profile/password', passwords);
-      setPasswords({ currentPassword: '', newPassword: '' }); flash('Password changed');
+      setPasswords({ currentPassword: '', newPassword: '' }); flash(t('profile.changed'));
     } catch (err) { setError(err.message); } finally { setBusy(null); }
   }
 
@@ -61,7 +64,7 @@ function ProfileScreen() {
 
       setUser(latest);
       setPayment((p) => ({ ...p, accountRef: '' }));
-      flash('Payment settings saved');
+      flash(t('profile.paySaved'));
     } catch (err) {
       setError(err.details ? Object.values(err.details)[0] : err.message);
     } finally { setBusy(null); }
@@ -76,59 +79,61 @@ function ProfileScreen() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-6 py-10">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-h1">Your profile</h1>
-          <p className="mt-1 text-body text-ink-muted">
-            Signed in as {user.email} · {user.role === ROLES.HOST ? 'Host' : user.role === ROLES.ADMIN ? 'Admin' : 'Driver'}
-          </p>
-        </div>
-        <Button variant="ghost" onClick={logout}>Sign out</Button>
-      </div>
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10">
+      <PageHeader
+        title={t('profile.title')}
+        description={t('profile.signedIn', { email: user.email, role: t(`roles.account.${user.role}`, user.role) })}
+        actions={<Button variant="outline" size="sm" onClick={logout}>Sign out</Button>}
+      />
 
       {message && <Alert tone="success">{message}</Alert>}
       {error && <Alert tone="danger">{error}</Alert>}
 
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+      <div className="flex flex-col gap-6">
       <Card>
-        <CardHeader title="Details" />
+        <CardHeader title={t('profile.details')} />
         <CardBody>
           <form onSubmit={saveProfile} className="flex flex-col gap-4">
-            <Input label="Full name" value={profile.name} onChange={(e) => setProfile((p) => ({ ...p, name: e.target.value }))} />
-            <Input label="Mobile number" value={profile.phone} onChange={(e) => setProfile((p) => ({ ...p, phone: e.target.value }))} />
-            <Button type="submit" isLoading={busy === 'profile'} className="self-start">Save changes</Button>
+            <Input id="profile-name" label={t('fields.fullName')} value={profile.name} onChange={(e) => setProfile((p) => ({ ...p, name: e.target.value }))} />
+            <Input id="profile-phone" label={t('fields.phone')} value={profile.phone} onChange={(e) => setProfile((p) => ({ ...p, phone: e.target.value }))} />
+            <Button type="submit" isLoading={busy === 'profile'} className="self-start">{t('common.save')}</Button>
           </form>
         </CardBody>
       </Card>
 
       <Card>
-        <CardHeader title="Password" />
+        <CardHeader title={t('profile.password')} />
         <CardBody>
           <form onSubmit={savePassword} className="flex flex-col gap-4">
-            <Input label="Current password" type="password" value={passwords.currentPassword} onChange={(e) => setPasswords((p) => ({ ...p, currentPassword: e.target.value }))} required />
-            <Input label="New password" type="password" value={passwords.newPassword} onChange={(e) => setPasswords((p) => ({ ...p, newPassword: e.target.value }))} hint="At least 8 characters with a letter and a number" required />
-            <Button type="submit" isLoading={busy === 'password'} className="self-start">Change password</Button>
+            <Input id="current-password" label={t('profile.current')} type="password" autoComplete="current-password" value={passwords.currentPassword} onChange={(e) => setPasswords((p) => ({ ...p, currentPassword: e.target.value }))} required />
+            <Input id="new-password" label={t('profile.new')} type="password" autoComplete="new-password" value={passwords.newPassword} onChange={(e) => setPasswords((p) => ({ ...p, newPassword: e.target.value }))} hint={t('fields.passwordHint')} required />
+            <Button type="submit" isLoading={busy === 'password'} className="self-start">{t('profile.change')}</Button>
           </form>
         </CardBody>
       </Card>
 
+      </div>
+
+      <div className="flex flex-col gap-6">
       <Card>
         <CardHeader
-          title="Payment channel"
+          title={t('profile.payment')}
           subtitle={
             user.role === ROLES.HOST
-              ? 'How you pay, and where your earnings are sent'
-              : 'How you top up your wallet'
+              ? t('profile.payHost')
+              : t('profile.payDriver')
           }
         />
         <CardBody className="flex flex-col gap-4">
           <Select
-            label="Preferred payment method"
+            id="preferred-payment"
+            label={t('profile.preferred')}
             value={payment.preferredPaymentMethod}
             onChange={(e) => setPayment((p) => ({ ...p, preferredPaymentMethod: e.target.value }))}
             options={[
-              { value: 'WALLET', label: 'ParkShare wallet' },
-              { value: 'SSLCZ_SANDBOX', label: 'Card / SSLCommerz' },
+              { value: 'WALLET', label: t('profile.walletOpt') },
+              { value: 'SSLCZ_SANDBOX', label: t('profile.cardOpt') },
               { value: 'BKASH_SANDBOX', label: 'bKash' },
             ]}
           />
@@ -136,48 +141,50 @@ function ProfileScreen() {
           {user.role === ROLES.HOST && (
             <div className="grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
               <Select
-                label="Payout method"
+                id="payout-method"
+                label={t('profile.payout')}
                 value={payment.payoutType}
                 onChange={(e) => setPayment((p) => ({ ...p, payoutType: e.target.value }))}
                 options={[
-                  { value: '', label: 'Not set' },
+                  { value: '', label: t('profile.notSet') },
                   { value: 'BKASH', label: 'bKash' },
-                  { value: 'NAGAD', label: 'Nagad' },
-                  { value: 'BANK', label: 'Bank account' },
+                  { value: 'NAGAD', label: t('profile.nagad') },
+                  { value: 'BANK', label: t('profile.bank') },
                 ]}
               />
               <Input
-                label="Account number"
+                id="payout-account"
+                label={t('profile.account')}
                 value={payment.accountRef}
                 onChange={(e) => setPayment((p) => ({ ...p, accountRef: e.target.value }))}
                 placeholder={user.payoutChannel?.accountRef || '01XXXXXXXXX'}
-                hint="Only the last 4 digits are stored"
+                hint={t('profile.last4')}
               />
             </div>
           )}
 
           <Button onClick={savePayment} isLoading={busy === 'payment'} className="self-start">
-            Save payment settings
+            {t('profile.savePay')}
           </Button>
         </CardBody>
       </Card>
 
       <Card>
-        <CardHeader title="Notifications" subtitle="Choose how we reach you" />
+        <CardHeader title={t('profile.notif')} subtitle={t('profile.notifSub')} />
         <CardBody className="flex flex-col gap-3">
           {[
-            { key: 'push', label: 'Push notifications', hint: 'Booking updates and penalty warnings' },
-            { key: 'sms', label: 'SMS', hint: 'Entry codes and two-factor sign-in' },
-            { key: 'email', label: 'Email', hint: 'Invoices and receipts' },
+            { key: 'push', label: t('profile.push'), hint: t('profile.pushHint') },
+            { key: 'sms', label: 'SMS', hint: t('profile.smsHint') },
+            { key: 'email', label: 'Email', hint: t('profile.emailHint') },
           ].map((row) => (
-            <label key={row.key} className="flex cursor-pointer items-start justify-between gap-4">
+            <label key={row.key} className="flex cursor-pointer items-start justify-between gap-4 rounded-lg border-1.5 border-line p-3 hover:border-line-strong">
               <span>
                 <span className="block text-body text-ink">{row.label}</span>
                 <span className="block text-caption text-ink-muted">{row.hint}</span>
               </span>
               <input
                 type="checkbox"
-                className="mt-1 h-4 w-4 accent-brand-primary"
+                className="mt-1 h-5 w-5 accent-brand-primary"
                 checked={Boolean(prefs[row.key])}
                 onChange={(e) => savePrefs({ ...prefs, [row.key]: e.target.checked })}
               />
@@ -185,6 +192,8 @@ function ProfileScreen() {
           ))}
         </CardBody>
       </Card>
+      </div>
+      </div>
     </main>
   );
 }

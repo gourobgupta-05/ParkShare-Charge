@@ -7,6 +7,7 @@
 import Money from '@/components/ui/Money';
 import PeakOffPeakBadge from './PeakOffPeakBadge';
 import { formatMoney, cn } from '@/lib/formatters';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 function Row({ label, poisha, detail, muted, negative }) {
   if (!poisha) return null;
@@ -25,6 +26,7 @@ function Row({ label, poisha, detail, muted, negative }) {
 }
 
 export default function FareBreakdown({ breakdown, showPeriods = true, compact = false }) {
+  const { t } = useLanguage();
   if (!breakdown) return null;
 
   const {
@@ -35,14 +37,14 @@ export default function FareBreakdown({ breakdown, showPeriods = true, compact =
   return (
     <div className="flex flex-col">
       <Row
-        label="Parking fee"
+        label={t('fare.parkingFee')}
         poisha={basePoisha}
-        detail={durationMinutes ? `${(durationMinutes / 60).toFixed(1)} hours` : null}
+        detail={durationMinutes ? t('fare.hours', { h: (durationMinutes / 60).toFixed(1) }) : null}
       />
       <Row
-        label="Electricity"
+        label={t('fare.electricity')}
         poisha={energyPoisha}
-        detail={estimatedKwh ? `${Number(estimatedKwh).toFixed(2)} kWh at BERC rates` : null}
+        detail={estimatedKwh ? t('fare.kwhAtBerc', { kwh: Number(estimatedKwh).toFixed(2) }) : null}
       />
 
       {showPeriods && periods?.length > 0 && (
@@ -61,22 +63,22 @@ export default function FareBreakdown({ breakdown, showPeriods = true, compact =
             </div>
           ))}
           {rateVersion && (
-            <p className="mt-1 text-caption text-ink-subtle">BERC rate set {rateVersion}</p>
+            <p className="mt-1 text-caption text-ink-subtle">{t('fare.rateSet', { v: rateVersion })}</p>
           )}
         </div>
       )}
 
-      <Row label="Promo discount" poisha={discountPoisha} muted negative />
+      <Row label={t('fare.promo')} poisha={discountPoisha} muted negative />
       <Row
-        label="VAT"
+        label={t('fare.vat')}
         poisha={vatPoisha}
-        detail={vatRate ? `${(vatRate * 100).toFixed(0)}% of taxable amount` : null}
+        detail={vatRate ? t('fare.vatDetail', { rate: (vatRate * 100).toFixed(0) }) : null}
         muted
       />
-      <Row label="Processing fee" poisha={processingFeePoisha} muted />
+      <Row label={t('fare.processing')} poisha={processingFeePoisha} muted />
 
       <div className={cn('mt-2 flex items-center justify-between border-t border-line-strong pt-3')}>
-        <span className={compact ? 'text-body font-medium text-ink' : 'text-h3 text-ink'}>Total</span>
+        <span className={compact ? 'text-body font-medium text-ink' : 'text-h3 text-ink'}>{t('fare.total')}</span>
         <Money poisha={totalPoisha} emphasis className={compact ? undefined : 'text-h2'} />
       </div>
     </div>

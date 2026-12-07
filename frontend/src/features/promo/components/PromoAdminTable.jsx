@@ -191,7 +191,7 @@ export default function PromoAdminTable({ codes = [], onChanged }) {
                       className={cn(
                         'rounded-full px-2 py-0.5 text-caption font-medium',
                         c.propertyType === PROPERTY_TYPE.MALL
-                          ? 'bg-property-mall text-white'
+                          ? 'bg-property-mall text-ink'
                           : c.propertyType === PROPERTY_TYPE.RESIDENTIAL
                             ? 'bg-property-residential text-white'
                             : 'bg-surface-sunken text-ink-muted'

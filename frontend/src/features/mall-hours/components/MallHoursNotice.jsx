@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { PROPERTY_TYPE } from '@/lib/constants';
 import { cn } from '@/lib/formatters';
 import { checkWindow } from '../api/mallHours.api';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 const label = (minutes) => {
   const m = ((minutes % 1440) + 1440) % 1440;
@@ -18,6 +19,7 @@ const label = (minutes) => {
 };
 
 export default function MallHoursNotice({ property, window: bookingWindow, className, onVerdict }) {
+  const { t } = useLanguage();
   const [verdict, setVerdict] = useState(null);
   const hours = property?.operatingHours;
   const applies = property?.propertyType === PROPERTY_TYPE.MALL && hours && !hours.is24x7;
@@ -65,7 +67,7 @@ export default function MallHoursNotice({ property, window: bookingWindow, class
       role={blocked ? 'alert' : undefined}
     >
       <span className="font-medium">
-        {blocked ? 'Outside opening hours' : 'Mall hours apply'}
+        {blocked ? t('mallHours.outside') : t('mallHours.apply')}
       </span>{' '}
       <span className="numeric">
         {label(hours.openMinute ?? 0)} – {label(hours.closeMinute ?? 1440)}
@@ -73,7 +75,7 @@ export default function MallHoursNotice({ property, window: bookingWindow, class
       {blocked && verdict.reason && <p className="mt-1">{verdict.reason}</p>}
       {blocked && verdict.suggestion?.closesAt && (
         <p className="mt-1">
-          Latest possible end today: <span className="numeric">{verdict.suggestion.closesAt}</span>
+          {t('mallHours.latestEnd')} <span className="numeric">{verdict.suggestion.closesAt}</span>
         </p>
       )}
     </div>

@@ -20,6 +20,7 @@ import useWallet from '../hooks/useWallet';
 import { holdFunds } from '../api/escrow.api';
 import HoldStatusBadge from './HoldStatusBadge';
 import TopUpModal from './TopUpModal';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 function Row({ label, poisha, muted, negative }) {
   if (!poisha) return null;
@@ -35,6 +36,7 @@ function Row({ label, poisha, muted, negative }) {
 }
 
 export default function EscrowPaymentPanel({ booking, onPaid }) {
+  const { t } = useLanguage();
   const { wallet, isLoading, refresh, topUp } = useWallet();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -69,25 +71,25 @@ export default function EscrowPaymentPanel({ booking, onPaid }) {
   return (
     <Card>
       <CardHeader
-        title="Payment"
-        subtitle="Funds are held in escrow and released to the host after your session"
+        title={t('payment.title')}
+        subtitle={t('payment.sub')}
         action={<HoldStatusBadge status={escrowStatus} />}
       />
       <CardBody>
-        <Row label="Parking fee" poisha={pricing.basePoisha} />
-        <Row label="Electricity" poisha={pricing.energyPoisha} />
-        <Row label="Promo discount" poisha={pricing.discountPoisha} muted negative />
-        <Row label="VAT" poisha={pricing.vatPoisha} muted />
-        <Row label="Processing fee" poisha={pricing.processingFeePoisha} muted />
+        <Row label={t('fare.parkingFee')} poisha={pricing.basePoisha} />
+        <Row label={t('fare.electricity')} poisha={pricing.energyPoisha} />
+        <Row label={t('fare.promo')} poisha={pricing.discountPoisha} muted negative />
+        <Row label={t('fare.vat')} poisha={pricing.vatPoisha} muted />
+        <Row label={t('fare.processing')} poisha={pricing.processingFeePoisha} muted />
 
         <div className="mt-2 flex items-center justify-between border-t border-line-strong pt-3">
-          <span className="text-h3 text-ink">Total</span>
+          <span className="text-h3 text-ink">{t('fare.total')}</span>
           <Money poisha={total} emphasis className="text-h2" />
         </div>
 
         {!alreadyPaid && (
           <p className="mt-3 text-caption text-ink-muted">
-            Wallet balance{' '}
+            {t('payment.wallet')}{' '}
             <span className="numeric font-medium text-ink">
               {isLoading ? '…' : formatMoney(wallet?.balancePoisha ?? 0)}
             </span>
@@ -103,7 +105,7 @@ export default function EscrowPaymentPanel({ booking, onPaid }) {
                 onClick={() => setShowTopUp(true)}
                 className="ml-1 font-medium underline"
               >
-                Add {formatMoney(shortfall)} now
+                {t('payment.addNow', { amount: formatMoney(shortfall) })}
               </button>
             )}
           </Alert>
@@ -111,18 +113,17 @@ export default function EscrowPaymentPanel({ booking, onPaid }) {
 
         {alreadyPaid ? (
           <Alert tone="success" className="mt-4">
-            <Money poisha={result?.amountPoisha ?? booking?.escrow?.heldPoisha ?? total} /> is held in
-            escrow. Your booking is confirmed.
+            <Money poisha={result?.amountPoisha ?? booking?.escrow?.heldPoisha ?? total} />
+            {t('payment.held')}
           </Alert>
         ) : (
           <Button className="mt-4" fullWidth size="lg" onClick={pay} isLoading={busy} disabled={total <= 0}>
-            Pay {formatMoney(total)} into escrow
+            {t('payment.pay', { amount: formatMoney(total) })}
           </Button>
         )}
 
         <p className="mt-3 text-caption text-ink-subtle">
-          Cancel before your session starts for a full refund. Payment instruments are tokenized —
-          we never store card or wallet numbers.
+          {t('payment.note')}
         </p>
       </CardBody>
 

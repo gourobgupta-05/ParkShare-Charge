@@ -6,12 +6,14 @@
  * Colour is never the only signal: every chip carries its text label.
  * ACTIVE is the ONLY status that pulses (the signature element).
  */
+'use client';
 import { BOOKING_STATUS_THEME } from '@/lib/constants';
+import { useLanguage } from '@/i18n/LanguageProvider';
 import { cn } from '@/lib/formatters';
 
 const TOKEN_STYLES = {
   primary: 'bg-brand-primary text-white',
-  accent: 'bg-brand-accent text-white',
+  accent: 'bg-brand-accent text-ink',
   info: 'bg-info text-white',
   warning: 'bg-warning text-white',
   danger: 'bg-danger text-white',
@@ -21,6 +23,7 @@ const TOKEN_STYLES = {
 };
 
 export default function StatusBadge({ status, className }) {
+  const { t } = useLanguage();
   const theme = BOOKING_STATUS_THEME[status];
   if (!theme) return null;
 
@@ -34,7 +37,7 @@ export default function StatusBadge({ status, className }) {
       )}
     >
       {theme.pulse && <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />}
-      {theme.label}
+      {t(`status.${status}`, theme.label)}
     </span>
   );
 }

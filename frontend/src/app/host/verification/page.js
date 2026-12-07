@@ -5,16 +5,17 @@
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { ROLES } from '@/lib/constants';
 import VerificationWizard from '@/features/host-verification/components/VerificationWizard';
+import PageHeader from '@/components/ui/PageHeader';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 function VerificationScreen() {
+  const { t } = useLanguage();
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8">
-      <div>
-        <h1 className="text-h1">Get verified</h1>
-        <p className="mt-1 text-body text-ink-muted">
-          We check every host before their space goes live. Drivers are trusting you with their car.
-        </p>
-      </div>
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10">
+      <PageHeader
+        title={t('host.verify.title')}
+        description={t('host.verify.desc')}
+      />
       <VerificationWizard />
     </main>
   );

@@ -84,12 +84,12 @@ function ReviewCard({ submission, onChanged }) {
 
         <div className="grid gap-2 rounded bg-surface-sunken p-3 sm:grid-cols-2">
           <div>
-            <p className="text-overline uppercase text-ink-muted">NID</p>
+            <p className="text-caption font-medium text-ink-muted">NID</p>
             <p className="numeric text-caption text-ink">{v.nid?.number || '—'}</p>
             <p className="text-caption text-ink-muted">{v.nid?.fullName || '—'}</p>
           </div>
           <div>
-            <p className="text-overline uppercase text-ink-muted">Charger</p>
+            <p className="text-caption font-medium text-ink-muted">Charger</p>
             {v.chargerMetrics?.hasCharger ? (
               <p className="numeric text-caption text-ink">
                 {v.chargerMetrics.ratedKw} kW · {v.chargerMetrics.connectorType?.replace(/_/g, ' ')}

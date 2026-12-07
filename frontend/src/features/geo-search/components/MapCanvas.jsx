@@ -16,6 +16,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { PROPERTY_TYPE, PLATFORM } from '@/lib/constants';
 import { formatMoney, formatDistance, cn } from '@/lib/formatters';
+import RadiusPlot from './RadiusPlot';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 const STYLE = process.env.NEXT_PUBLIC_MAPBOX_STYLE_URL || 'mapbox://styles/mapbox/streets-v12';
@@ -37,8 +39,8 @@ function buildMarkerEl(property, isSelected) {
   el.type = 'button';
   el.className = cn(
     'flex items-center gap-1 rounded-full border-2 border-surface px-2 py-1 shadow-2',
-    'text-caption font-medium text-white transition-transform duration-fast hover:scale-105',
-    property.propertyType === PROPERTY_TYPE.MALL ? 'bg-property-mall' : 'bg-property-residential',
+    'text-caption font-medium transition-transform duration-fast hover:scale-105',
+    property.propertyType === PROPERTY_TYPE.MALL ? 'bg-property-mall text-ink' : 'bg-property-residential text-white',
     isSelected && 'scale-110 ring-2 ring-brand-primary ring-offset-2'
   );
   el.textContent = formatMoney(property.pricePerHourPoisha, { withSymbol: true });
@@ -47,6 +49,7 @@ function buildMarkerEl(property, isSelected) {
 }
 
 export default function MapCanvas({ centre, results = [], selectedId, onSelect, radiusKm }) {
+  const { t } = useLanguage();
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markersRef = useRef([]);
@@ -163,20 +166,20 @@ export default function MapCanvas({ centre, results = [], selectedId, onSelect, 
 
   /* --------------------------------------------------------------- render */
   if (status === 'no-token' || status === 'error') {
+    // Without street tiles, still show where the results are: to scale, inside the radius.
     return (
-      <div className="flex h-full min-h-[320px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line bg-surface-sunken p-6 text-center">
-        <p className="text-h3 text-ink">
-          {status === 'no-token' ? 'Map needs a Mapbox token' : 'The map could not load'}
-        </p>
-        <p className="max-w-sm text-caption text-ink-muted">
-          {status === 'no-token'
-            ? 'Add NEXT_PUBLIC_MAPBOX_TOKEN to frontend/.env.local to see pins. Search results below still work without it.'
-            : 'Check the token is valid and allowed for this domain. The result list below is unaffected.'}
-        </p>
-        <p className="numeric text-caption text-ink-subtle">
-          {results.length} space{results.length === 1 ? '' : 's'} found nearby
-        </p>
-      </div>
+      <RadiusPlot
+        centre={centre}
+        results={results}
+        selectedId={selectedId}
+        onSelect={onSelect}
+        radiusKm={radiusKm}
+        note={
+          status === 'no-token'
+            ? t('search.noToken')
+            : t('search.mapFailed')
+        }
+      />
     );
   }
 
@@ -185,7 +188,7 @@ export default function MapCanvas({ centre, results = [], selectedId, onSelect, 
       <div ref={containerRef} className="h-full w-full" />
       {status === 'loading' && (
         <div className="absolute inset-0 flex items-center justify-center bg-surface-sunken">
-          <span className="text-caption text-ink-muted">Loading map…</span>
+          <span className="text-caption text-ink-muted">{t('common.loading')}…</span>
         </div>
       )}
     </div>

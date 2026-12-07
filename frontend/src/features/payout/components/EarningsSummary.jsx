@@ -13,7 +13,7 @@ function Stat({ label, poisha, tone = 'default', sub }) {
   return (
     <Card>
       <CardBody>
-        <p className="text-overline uppercase text-ink-muted">{label}</p>
+        <p className="text-caption font-medium text-ink-muted">{label}</p>
         <p className="mt-1 font-display text-h1">
           <Money
             poisha={poisha}

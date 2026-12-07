@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import { formatMoney, cn } from '@/lib/formatters';
 import { getFilterOptions } from '../api/propertyFilter.api';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 const SORTS = [
   { value: 'distance', label: 'Nearest' },
@@ -16,6 +17,7 @@ const SORTS = [
 ];
 
 export default function FilterBar({ filters, onChange, onReset }) {
+  const { t } = useLanguage();
   const [options, setOptions] = useState(null);
 
   useEffect(() => {
@@ -47,17 +49,17 @@ export default function FilterBar({ filters, onChange, onReset }) {
               : 'border-line text-ink-muted hover:border-line-strong'
           )}
         >
-          ⚡ EV charging
+          ⚡ {t('search.evCharging')}
         </button>
 
         {options?.connectorTypes?.length > 0 && (
           <select
-            aria-label="Connector type"
+            aria-label={t('search.connectorAria')}
             value={filters.connectorType || ''}
             onChange={(e) => onChange({ connectorType: e.target.value || undefined })}
             className="h-8 rounded border border-line bg-surface px-2 text-caption text-ink"
           >
-            <option value="">Any connector</option>
+            <option value="">{t('search.anyConnector')}</option>
             {options.connectorTypes.map((c) => (
               <option key={c} value={c}>
                 {c.replace(/_/g, ' ')}
@@ -67,14 +69,14 @@ export default function FilterBar({ filters, onChange, onReset }) {
         )}
 
         <select
-          aria-label="Sort results"
+          aria-label={t('search.sortAria')}
           value={filters.sort}
           onChange={(e) => onChange({ sort: e.target.value })}
           className="h-8 rounded border border-line bg-surface px-2 text-caption text-ink"
         >
           {SORTS.map((s) => (
             <option key={s.value} value={s.value}>
-              {s.label}
+              {t(`search.sort.${s.value}`, s.label)}
             </option>
           ))}
         </select>
@@ -85,7 +87,7 @@ export default function FilterBar({ filters, onChange, onReset }) {
             onClick={onReset}
             className="text-caption font-medium text-ink-muted underline hover:text-ink"
           >
-            Clear filters
+            {t('search.clear')}
           </button>
         )}
       </div>
@@ -94,10 +96,10 @@ export default function FilterBar({ filters, onChange, onReset }) {
         <div className="flex flex-col gap-1">
           <div className="flex items-baseline justify-between">
             <label htmlFor="maxPrice" className="text-caption font-medium text-ink">
-              Max price per hour
+              {t('search.maxPrice')}
             </label>
             <span className="numeric text-caption text-ink-brand">
-              {filters.maxPricePoisha ? formatMoney(filters.maxPricePoisha) : 'Any'}
+              {filters.maxPricePoisha ? formatMoney(filters.maxPricePoisha) : t('search.any')}
             </span>
           </div>
           <input

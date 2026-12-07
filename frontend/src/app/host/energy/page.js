@@ -5,12 +5,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { ROLES } from '@/lib/constants';
-import Spinner from '@/components/ui/Spinner';
+import { SkeletonList } from '@/components/ui/Spinner';
 import Alert from '@/components/ui/Alert';
 import EnergyLogTable from '@/features/iot-grid/components/EnergyLogTable';
 import { getHostEnergyLogs } from '@/features/iot-grid/api/iot.api';
+import PageHeader from '@/components/ui/PageHeader';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 function EnergyScreen() {
+  const { t } = useLanguage();
   const [data, setData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -26,18 +29,16 @@ function EnergyScreen() {
   useEffect(load, [load]);
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-8">
-      <div>
-        <h1 className="text-h1">Energy logs</h1>
-        <p className="mt-1 text-body text-ink-muted">
-          Every charging session across your spaces, metered by the charge point.
-        </p>
-      </div>
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10">
+      <PageHeader
+        title={t('host.energy.title')}
+        description={t('host.energy.desc')}
+      />
 
       {error && <Alert tone="danger">{error}</Alert>}
 
       {isLoading ? (
-        <div className="py-10"><Spinner label="Loading energy logs" /></div>
+        <SkeletonList label={t('host.energy.loading')} />
       ) : (
         <EnergyLogTable sessions={data?.items || []} totals={data?.totals} />
       )}

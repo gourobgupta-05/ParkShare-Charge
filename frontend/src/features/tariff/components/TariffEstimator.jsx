@@ -6,12 +6,14 @@
  * the API.
  */
 import { useEffect, useState } from 'react';
-import Spinner from '@/components/ui/Spinner';
+import { Skeleton } from '@/components/ui/Spinner';
 import Alert from '@/components/ui/Alert';
 import FareBreakdown from './FareBreakdown';
 import { estimate } from '../api/tariff.api';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 export default function TariffEstimator({ propertyId, selection, promoDiscountPoisha = 0 }) {
+  const { t } = useLanguage();
   const [breakdown, setBreakdown] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -52,16 +54,21 @@ export default function TariffEstimator({ propertyId, selection, promoDiscountPo
   if (!selection) return null;
 
   return (
-    <div className="rounded-lg border border-line bg-surface-raised p-4">
-      <h3 className="text-h3 text-ink">Estimated fare</h3>
+    <div className="rounded-lg border border-line bg-surface-raised p-5 shadow-1">
+      <h3 className="font-display text-h2 text-ink">{t('fare.estimated')}</h3>
       <p className="mt-0.5 text-caption text-ink-muted">
-        Electricity is charged against BERC peak and off-peak rates for the hours you book.
+        {t('fare.estimatedSub')}
       </p>
 
       {error && <Alert tone="danger" className="mt-3">{error}</Alert>}
 
       {isLoading && !breakdown && (
-        <div className="py-6"><Spinner label="Working out the fare" /></div>
+        <div className="mt-4 flex flex-col gap-2" aria-busy="true">
+          <span className="sr-only">{t('fare.working')}</span>
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-5/6" />
+          <Skeleton className="h-6 w-1/2" />
+        </div>
       )}
 
       {breakdown && (

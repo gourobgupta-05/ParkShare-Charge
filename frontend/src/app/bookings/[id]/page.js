@@ -14,13 +14,16 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import Spinner from '@/components/ui/Spinner';
+import { Skeleton } from '@/components/ui/Spinner';
+import PageHeader from '@/components/ui/PageHeader';
+import DateBlock from '@/components/ui/DateBlock';
+import Icon from '@/components/ui/Icon';
 import Alert from '@/components/ui/Alert';
-import Button from '@/components/ui/Button';
+import Button, { buttonStyles } from '@/components/ui/Button';
 import Card, { CardHeader, CardBody } from '@/components/ui/Card';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { BOOKING_STATUS } from '@/lib/constants';
-import { formatDateTime, formatDuration } from '@/lib/formatters';
+import { formatTime } from '@/lib/formatters';
 
 import SlotLockNotice from '@/features/calendar/components/SlotLockNotice';
 import FareBreakdown from '@/features/tariff/components/FareBreakdown';
@@ -28,8 +31,10 @@ import DownloadInvoiceButton from '@/features/invoices/components/DownloadInvoic
 import EscrowPaymentPanel from '@/features/escrow/components/EscrowPaymentPanel';
 import { getBooking, cancelBooking } from '@/features/calendar/api/calendar.api';
 import { priceBooking } from '@/features/tariff/api/tariff.api';
+import { useLanguage, formatDurationT } from '@/i18n/LanguageProvider';
 
 function BookingScreen() {
+  const { t } = useLanguage();
   const { id } = useParams();
   const [booking, setBooking] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -55,6 +60,9 @@ function BookingScreen() {
     priceBooking(booking._id)
       .then((data) => setBooking((b) => ({ ...b, pricing: data.pricing })))
       .catch(() => {}); // the payment panel surfaces the problem if it persists
+    // Deliberately keyed on these three fields only: re-pricing on every booking
+    // change would loop, because the effect itself updates the booking.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [booking?._id, booking?.status, booking?.pricing?.totalPoisha]);
 
   async function cancel() {
@@ -70,10 +78,22 @@ function BookingScreen() {
   }
 
   if (isLoading) {
-    return <main className="flex min-h-[60vh] items-center justify-center"><Spinner label="Loading booking" /></main>;
+    return (
+      <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6 lg:py-10" aria-busy="true">
+        <span className="sr-only">{t('booking.loading')}</span>
+        <Skeleton className="h-4 w-28" />
+        <Skeleton className="h-36 w-full rounded-lg" />
+        <Skeleton className="h-48 w-full rounded-lg" />
+      </main>
+    );
   }
   if (error && !booking) {
-    return <main className="mx-auto w-full max-w-2xl px-4 py-10"><Alert tone="danger">{error}</Alert></main>;
+    return (
+      <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-10 sm:px-6">
+        <Alert tone="danger" title={t('booking.openFailed')}>{error}</Alert>
+        <Link href="/bookings" className={buttonStyles({ variant: 'outline', size: 'sm', className: 'self-start' })}>{t('booking.backToList')}</Link>
+      </main>
+    );
   }
   if (!booking) return null;
 
@@ -81,29 +101,70 @@ function BookingScreen() {
   const isUnpaid = booking.status === BOOKING_STATUS.PENDING_PAYMENT;
   const isFinished = [BOOKING_STATUS.COMPLETED, BOOKING_STATUS.OVERSTAY].includes(booking.status);
 
-  return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8">
-      <Link href="/bookings" className="text-caption text-ink-muted underline hover:text-ink">
-        ← All bookings
-      </Link>
+  const property = booking.propertyId || {};
+  const isLive = [BOOKING_STATUS.ACTIVE, BOOKING_STATUS.OVERSTAY].includes(booking.status);
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-h1">{booking.propertyId?.title || 'Booking'}</h1>
-          <p className="numeric mt-1 text-body text-ink-muted">
-            {formatDateTime(booking.startAt)} · {formatDuration(minutes)}
+  return (
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6 lg:py-10">
+      <PageHeader back={{ href: '/bookings', label: t('booking.allBookings') }} title={property.title || t('booking.booking')} />
+
+      {/* ------------------------------------------------- the ticket */}
+      <section
+        aria-label={t('booking.summary')}
+        className={`flex flex-wrap items-center gap-4 rounded-lg border-2 bg-surface-raised p-4 sm:p-5 ${isLive ? 'border-brand-primary' : 'border-line'}`}
+      >
+        <DateBlock iso={booking.startAt} tone={isLive ? 'live' : 'default'} />
+        <div className="min-w-0 flex-1">
+          <p className="numeric font-display text-display text-ink">
+            {t('booking.range', { start: formatTime(booking.startAt), end: formatTime(booking.endAt) })}
           </p>
+          <p className="text-caption text-ink-muted">{t('booking.durationTz', { duration: formatDurationT(minutes, t) })}</p>
+          {(property.address?.area || property.address?.line1) && (
+            <p className="mt-1 flex items-center gap-1 text-caption text-ink-muted">
+              <Icon name="pin" className="h-3.5 w-3.5" />
+              {[property.address?.line1, property.address?.area].filter(Boolean).join(', ')}
+            </p>
+          )}
         </div>
         <StatusBadge status={booking.status} />
-      </div>
+      </section>
 
       {error && <Alert tone="danger">{error}</Alert>}
 
       <SlotLockNotice createdAt={booking.createdAt} status={booking.status} />
 
+      {/* --------------------------------------------- live session */}
+      {isLive && (
+        <>
+          <ChargingSessionPanel booking={booking} />
+          <PenaltyCountdown booking={booking} onCheckedOut={load} />
+        </>
+      )}
+
+      {/* ----------------------------------------- arriving / check-in */}
+      {[BOOKING_STATUS.CONFIRMED, BOOKING_STATUS.EN_ROUTE].includes(booking.status) && (
+        <>
+          <GeofenceCheckInBanner booking={booking} onCheckedIn={load} />
+          <Link href={`/navigate/${booking._id}`} className={buttonStyles({ variant: 'outline', fullWidth: true })}>
+            {t('booking.navigate')}
+          </Link>
+        </>
+      )}
+
+      {/* -------------------------------------------------- payment */}
+      {isUnpaid && <EscrowPaymentPanel booking={booking} onPaid={load} />}
+
+      {isUnpaid && (
+        <Card>
+          <CardBody>
+            <PromoCodeField booking={booking} onApplied={load} />
+          </CardBody>
+        </Card>
+      )}
+
       {booking.pricing?.totalPoisha > 0 && (
         <Card>
-          <CardHeader title="Fare" subtitle="Electricity priced against BERC time-of-use rates" />
+          <CardHeader title={t('booking.fareTitle')} subtitle={t('booking.fareSub')} />
           <CardBody>
             <FareBreakdown
               breakdown={{
@@ -118,56 +179,31 @@ function BookingScreen() {
         </Card>
       )}
 
-      {isUnpaid && <EscrowPaymentPanel booking={booking} onPaid={load} />}
-
+      {/* --------------------------------------------- after the session */}
       {isFinished && (
         <Card>
-          <CardHeader title="Invoice" subtitle="Full VAT breakdown, issued once the session completes" />
+          <CardHeader title={t('booking.invoiceTitle')} subtitle={t('booking.invoiceSub')} />
           <CardBody className="flex flex-wrap items-center gap-3">
             <DownloadInvoiceButton bookingId={booking._id} />
-            <Link href={`/bookings/${booking._id}/invoice`}>
-              <Button variant="ghost" size="md">View invoice</Button>
+            <Link href={`/bookings/${booking._id}/invoice`} className={buttonStyles({ variant: 'outline' })}>
+              {t('booking.viewInvoice')}
             </Link>
             {!booking.reviewId && (
-              <Link href={`/review/${booking._id}`}>
-                <Button variant="outline" size="md">Leave a review</Button>
+              <Link href={`/review/${booking._id}`} className={buttonStyles({ variant: 'ghost' })}>
+                {t('booking.review')}
               </Link>
             )}
           </CardBody>
         </Card>
       )}
 
-      {isUnpaid && (
-  <Card>
-    <CardBody>
-      <PromoCodeField booking={booking} onApplied={load} />
-    </CardBody>
-  </Card>
-)}
-
-{[BOOKING_STATUS.CONFIRMED, BOOKING_STATUS.EN_ROUTE].includes(booking.status) && (
-  <>
-    <GeofenceCheckInBanner booking={booking} onCheckedIn={load} />
-    <Link href={`/navigate/${booking._id}`}>
-      <Button variant="outline" fullWidth>Navigate to the entrance</Button>
-    </Link>
-  </>
-)}
-
-{[BOOKING_STATUS.ACTIVE, BOOKING_STATUS.OVERSTAY].includes(booking.status) && (
-  <>
-    <ChargingSessionPanel booking={booking} />
-    <PenaltyCountdown booking={booking} onCheckedOut={load} />
-  </>
-)}
-
-{booking.status !== BOOKING_STATUS.PENDING_PAYMENT && (
-  <ChatDrawer bookingId={booking._id} counterpartyName={booking.hostId?.businessName || booking.hostId?.name} />
-)}
+      {booking.status !== BOOKING_STATUS.PENDING_PAYMENT && (
+        <ChatDrawer bookingId={booking._id} counterpartyName={booking.hostId?.businessName || booking.hostId?.name} />
+      )}
 
       {isUnpaid && (
         <Button variant="ghost" onClick={cancel} isLoading={busy} className="self-start">
-          Cancel and release the slot
+          {t('booking.cancel')}
         </Button>
       )}
     </main>

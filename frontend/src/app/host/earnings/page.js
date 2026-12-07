@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { ROLES } from '@/lib/constants';
-import Spinner from '@/components/ui/Spinner';
+import { SkeletonList } from '@/components/ui/Spinner';
 import Alert from '@/components/ui/Alert';
 import Card, { CardHeader, CardBody } from '@/components/ui/Card';
 import EarningsSummary from '@/features/payout/components/EarningsSummary';
@@ -13,8 +13,11 @@ import PayoutHistory from '@/features/payout/components/PayoutHistory';
 import LedgerTable from '@/features/payout/components/LedgerTable';
 import WithdrawPanel from '@/features/payout/components/WithdrawPanel';
 import { getEarnings, getLedger } from '@/features/payout/api/payout.api';
+import PageHeader from '@/components/ui/PageHeader';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 function EarningsScreen() {
+  const { t } = useLanguage();
   const [earnings, setEarnings] = useState(null);
   const [ledger, setLedger] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -34,32 +37,30 @@ function EarningsScreen() {
   useEffect(load, [load]);
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-8">
-      <div>
-        <h1 className="text-h1">Earnings</h1>
-        <p className="mt-1 text-body text-ink-muted">
-          Funds are released from escrow automatically when a session completes.
-        </p>
-      </div>
+    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10">
+      <PageHeader
+        title={t('host.earn.title')}
+        description={t('host.earn.desc')}
+      />
 
       {error && <Alert tone="danger">{error}</Alert>}
 
       {isLoading ? (
-        <div className="py-10"><Spinner label="Loading your earnings" /></div>
+        <SkeletonList label={t('host.earn.loading')} />
       ) : (
         <>
           <EarningsSummary earnings={earnings} />
           <WithdrawPanel earnings={earnings} onWithdrawn={load} />
 
           <Card>
-            <CardHeader title="Payout history" />
+            <CardHeader title={t('host.earn.payouts')} />
             <CardBody>
               <PayoutHistory batches={earnings?.recentBatches || []} />
             </CardBody>
           </Card>
 
           <Card>
-            <CardHeader title="Ledger" subtitle="Append-only record of every movement" />
+            <CardHeader title={t('host.earn.ledger')} subtitle={t('host.earn.ledgerSub')} />
             <CardBody>
               <LedgerTable entries={ledger?.items || []} />
             </CardBody>

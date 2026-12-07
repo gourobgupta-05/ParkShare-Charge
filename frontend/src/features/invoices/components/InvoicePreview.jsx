@@ -9,6 +9,7 @@ import Card, { CardBody } from '@/components/ui/Card';
 import { formatDateTime, formatMoney, cn } from '@/lib/formatters';
 import PeakOffPeakBadge from '@/features/tariff/components/PeakOffPeakBadge';
 import DownloadInvoiceButton from './DownloadInvoiceButton';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 const LINE_LABELS = {
   PARKING: 'Parking fee',
@@ -19,6 +20,10 @@ const LINE_LABELS = {
 };
 
 export default function InvoicePreview({ invoice, energyBreakdown }) {
+  const { lang, t } = useLanguage();
+  // Line text is stored in English on the invoice; in Bangla, label lines by their code.
+  const lineLabel = (line) =>
+    lang === 'en' ? line.description || LINE_LABELS[line.code] : t(`inv.line.${line.code}`, line.description || LINE_LABELS[line.code]);
   if (!invoice) return null;
 
   const chargeLines = invoice.lines.filter((l) => l.code !== 'VAT' && l.code !== 'FEE');
@@ -31,10 +36,10 @@ export default function InvoicePreview({ invoice, energyBreakdown }) {
         {/* header */}
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
           <div>
-            <p className="text-overline uppercase text-ink-brand">Tax invoice</p>
+            <p className="text-caption font-medium text-ink-brand">{t('inv.tax')}</p>
             <p className="numeric mt-1 font-display text-h1 text-ink">{invoice.invoiceNo}</p>
             <p className="mt-0.5 text-caption text-ink-muted">
-              Issued {formatDateTime(invoice.issuedAt)}
+              {t('inv.issued', { when: formatDateTime(invoice.issuedAt) })}
             </p>
           </div>
           <div className="text-right">
@@ -49,17 +54,17 @@ export default function InvoicePreview({ invoice, energyBreakdown }) {
         {/* parties */}
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <p className="text-overline uppercase text-ink-muted">Billed to</p>
+            <p className="text-caption font-medium text-ink-muted">{t('inv.billedTo')}</p>
             <p className="mt-1 text-body text-ink">{invoice.billedTo?.name || '—'}</p>
             <p className="text-caption text-ink-muted">{invoice.billedTo?.email}</p>
             <p className="numeric text-caption text-ink-muted">{invoice.billedTo?.phone}</p>
           </div>
           <div>
-            <p className="text-overline uppercase text-ink-muted">Space</p>
+            <p className="text-caption font-medium text-ink-muted">{t('inv.space')}</p>
             <p className="mt-1 text-body text-ink">{invoice.propertySnapshot?.title || '—'}</p>
             <p className="text-caption text-ink-muted">{invoice.propertySnapshot?.address}</p>
             <p className="text-caption text-ink-muted">
-              {invoice.propertySnapshot?.propertyType === 'MALL' ? 'Commercial mall' : 'Residential'}
+              {invoice.propertySnapshot?.propertyType === 'MALL' ? t('inv.mall') : t('inv.residential')}
               {invoice.propertySnapshot?.hostName ? ` · ${invoice.propertySnapshot.hostName}` : ''}
             </p>
           </div>
@@ -68,10 +73,10 @@ export default function InvoicePreview({ invoice, energyBreakdown }) {
         {/* session strip */}
         <div className="rounded bg-surface-sunken px-3 py-2 text-caption text-ink-muted">
           <span className="numeric">
-            {formatDateTime(invoice.periodStart)} → {formatDateTime(invoice.periodEnd)}
+            {t('booking.range', { start: formatDateTime(invoice.periodStart), end: formatDateTime(invoice.periodEnd) })}
           </span>
           {invoice.totalKwh > 0 && (
-            <span className="numeric"> · {invoice.totalKwh.toFixed(2)} kWh metered</span>
+            <span className="numeric"> · {t('inv.metered', { kwh: invoice.totalKwh.toFixed(2) })}</span>
           )}
           {invoice.tariffVersion && <span> · BERC {invoice.tariffVersion}</span>}
         </div>
@@ -81,7 +86,7 @@ export default function InvoicePreview({ invoice, energyBreakdown }) {
           {chargeLines.map((line) => (
             <div key={line.code} className="flex items-start justify-between gap-3 py-2">
               <div className="min-w-0">
-                <p className="text-body text-ink">{line.description || LINE_LABELS[line.code]}</p>
+                <p className="text-body text-ink">{lineLabel(line)}</p>
                 {line.detail && <p className="text-caption text-ink-subtle">{line.detail}</p>}
               </div>
               <span
@@ -97,7 +102,7 @@ export default function InvoicePreview({ invoice, energyBreakdown }) {
           ))}
 
           <div className="flex items-center justify-between border-t border-line py-2">
-            <span className="text-caption text-ink-muted">Taxable amount</span>
+            <span className="text-caption text-ink-muted">{t('inv.taxable')}</span>
             <Money poisha={taxable} className="text-body" />
           </div>
 
@@ -105,7 +110,7 @@ export default function InvoicePreview({ invoice, energyBreakdown }) {
             <div key={line.code} className="flex items-start justify-between gap-3 py-1">
               <div>
                 <span className="text-caption text-ink-muted">
-                  {line.description || LINE_LABELS[line.code]}
+                  {lineLabel(line)}
                 </span>
                 {line.detail && <p className="text-caption text-ink-subtle">{line.detail}</p>}
               </div>
@@ -118,15 +123,15 @@ export default function InvoicePreview({ invoice, energyBreakdown }) {
 
         {/* total */}
         <div className="flex items-center justify-between rounded-lg bg-surface-sunken px-4 py-3">
-          <span className="text-h3 text-ink">Total paid</span>
+          <span className="text-h3 text-ink">{t('inv.totalPaid')}</span>
           <Money poisha={invoice.totalPoisha} emphasis className="text-h1 text-ink-brand" />
         </div>
 
         {/* energy breakdown */}
         {energyBreakdown?.periods?.length > 0 && (
           <div className="border-t border-line pt-4">
-            <p className="text-overline uppercase text-ink-muted">
-              Electricity breakdown (BERC time-of-use)
+            <p className="text-caption font-medium text-ink-muted">
+              {t('inv.breakdown')}
             </p>
             <div className="mt-2 flex flex-col gap-2">
               {energyBreakdown.periods.map((p, i) => (
@@ -148,8 +153,7 @@ export default function InvoicePreview({ invoice, energyBreakdown }) {
 
         <div className="flex items-center justify-between border-t border-line pt-4">
           <p className="max-w-md text-caption text-ink-subtle">
-            VAT charged at {(invoice.vatRate * 100).toFixed(0)}% of the taxable amount. Computer
-            generated — no signature required.
+            {t('inv.footer', { rate: (invoice.vatRate * 100).toFixed(0) })}
           </p>
           <DownloadInvoiceButton invoiceId={invoice._id} invoiceNo={invoice.invoiceNo} />
         </div>

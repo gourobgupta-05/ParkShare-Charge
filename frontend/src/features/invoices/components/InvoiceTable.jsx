@@ -28,7 +28,7 @@ export default function InvoiceTable({ invoices = [], totals }) {
             { label: 'Electricity', poisha: totals.energyPoisha },
           ].map((t) => (
             <div key={t.label} className="rounded-lg border border-line bg-surface-raised p-4">
-              <p className="text-overline uppercase text-ink-muted">{t.label}</p>
+              <p className="text-caption font-medium text-ink-muted">{t.label}</p>
               <p className="mt-1 font-display text-h1 text-ink">
                 <Money poisha={t.poisha} />
               </p>

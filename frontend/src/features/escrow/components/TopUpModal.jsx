@@ -9,10 +9,12 @@ import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Alert from '@/components/ui/Alert';
 import { formatMoney } from '@/lib/formatters';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 const QUICK_TAKA = [200, 500, 1000, 2000];
 
 export default function TopUpModal({ open, onClose, onTopUp }) {
+  const { t } = useLanguage();
   const [taka, setTaka] = useState('500');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -47,7 +49,7 @@ export default function TopUpModal({ open, onClose, onTopUp }) {
       className="fixed inset-0 z-50 flex items-end justify-center bg-brand-secondary/60 p-4 sm:items-center"
       role="dialog"
       aria-modal="true"
-      aria-label="Add money to wallet"
+      aria-label={t('wallet.topup.aria')}
       onClick={close}
     >
       <div
@@ -56,18 +58,18 @@ export default function TopUpModal({ open, onClose, onTopUp }) {
       >
         {done ? (
           <>
-            <h2 className="text-h2 text-ink">Wallet topped up</h2>
+            <h2 className="text-h2 text-ink">{t('wallet.topup.done')}</h2>
             <p className="mt-2 text-body text-ink-muted">
               {formatMoney(done.amountPoisha)} added. New balance{' '}
               <span className="numeric font-medium text-ink">{formatMoney(done.balancePoisha)}</span>.
             </p>
-            <Button className="mt-5" fullWidth onClick={close}>Done</Button>
+            <Button className="mt-5" fullWidth onClick={close}>{t('wallet.topup.doneBtn')}</Button>
           </>
         ) : (
           <>
-            <h2 className="text-h2 text-ink">Add money</h2>
+            <h2 className="text-h2 text-ink">{t('wallet.topup.title')}</h2>
             <p className="mt-1 text-caption text-ink-muted">
-              Funds sit in your wallet until a booking moves them into escrow.
+              {t('wallet.topup.body')}
             </p>
 
             {error && <Alert tone="danger" className="mt-4">{error}</Alert>}
@@ -91,20 +93,20 @@ export default function TopUpModal({ open, onClose, onTopUp }) {
 
             <div className="mt-4">
               <Input
-                label="Amount (BDT)"
+                label={t('wallet.topup.amount')}
                 type="number"
                 min="100"
                 step="10"
                 value={taka}
                 onChange={(e) => setTaka(e.target.value)}
-                hint="Minimum ৳100"
+                hint={t('wallet.topup.min')}
               />
             </div>
 
             <div className="mt-5 flex gap-3">
-              <Button variant="outline" fullWidth onClick={close}>Cancel</Button>
+              <Button variant="outline" fullWidth onClick={close}>{t('common.cancel')}</Button>
               <Button fullWidth onClick={submit} isLoading={busy} disabled={amountPoisha < 10000}>
-                Add {formatMoney(amountPoisha)}
+                {t('wallet.topup.add', { amount: formatMoney(amountPoisha) })}
               </Button>
             </div>
           </>

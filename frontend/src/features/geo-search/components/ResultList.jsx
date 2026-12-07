@@ -3,19 +3,24 @@
  * RESULT LIST — OWNER: Tamal Deb Nath [TDN]
  */
 import SlotCard from './SlotCard';
-import Spinner from '@/components/ui/Spinner';
+import { SkeletonCard } from '@/components/ui/Spinner';
+import Button from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import Alert from '@/components/ui/Alert';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 export default function ResultList({ results, summary, isLoading, error, selectedId, onSelect, onWiden }) {
+  const { lang, t } = useLanguage();
   if (error) {
-    return <Alert tone="danger" title="Search failed">{error}</Alert>;
+    return <Alert tone="danger" title={t('search.failed')}>{error}</Alert>;
   }
 
   if (isLoading && !results.length) {
     return (
-      <div className="py-10">
-        <Spinner label="Finding spaces near you" />
+      <div className="flex flex-col gap-3" aria-live="polite">
+        <p className="sr-only">{t('search.finding')}</p>
+        <SkeletonCard lines={3} />
+        <SkeletonCard lines={3} />
       </div>
     );
   }
@@ -23,17 +28,13 @@ export default function ResultList({ results, summary, isLoading, error, selecte
   if (!results.length) {
     return (
       <EmptyState
-        title="No spaces in this radius"
-        description="Try widening the search radius, switching category, or removing the charger filter."
+        title={t('search.emptyTitle')}
+        description={t('search.emptyBody')}
         action={
           onWiden && (
-            <button
-              type="button"
-              onClick={onWiden}
-              className="text-caption font-medium text-ink-brand underline"
-            >
-              Widen the search
-            </button>
+            <Button variant="outline" size="sm" onClick={onWiden}>
+              {t('search.widen')}
+            </Button>
           )
         }
       />
@@ -43,13 +44,16 @@ export default function ResultList({ results, summary, isLoading, error, selecte
   return (
     <div className="flex flex-col gap-3">
       {summary && (
-        <p className="text-caption text-ink-muted">
-          <span className="numeric font-medium text-ink">{summary.total}</span> space
-          {summary.total === 1 ? '' : 's'} ·{' '}
-          <span className="numeric">{summary.residential}</span> residential ·{' '}
-          <span className="numeric">{summary.mall}</span> mall ·{' '}
-          <span className="numeric">{summary.withCharger}</span> with charging
-        </p>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <p className="font-display text-h2 text-ink">
+            <span className="numeric">{summary.total}</span>
+            {lang === 'bn' ? '' : ' '}
+            {summary.total === 1 ? t('search.countOne') : t('search.countMany')}
+          </p>
+          <p className="text-caption text-ink-muted">
+            {t('search.breakdown', { residential: summary.residential, mall: summary.mall, charger: summary.withCharger })}
+          </p>
+        </div>
       )}
 
       {results.map((property) => (

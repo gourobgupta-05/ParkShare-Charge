@@ -13,6 +13,7 @@ import Money from '@/components/ui/Money';
 import Card, { CardBody } from '@/components/ui/Card';
 import { formatMoney, cn } from '@/lib/formatters';
 import { getStatus, checkout as checkoutApi } from '../api/penalty.api';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 function clock(seconds) {
   const s = Math.max(seconds, 0);
@@ -25,6 +26,7 @@ function clock(seconds) {
 }
 
 export default function PenaltyCountdown({ booking, onCheckedOut }) {
+  const { t } = useLanguage();
   const [status, setStatus] = useState(null);
   const [seconds, setSeconds] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -80,22 +82,22 @@ export default function PenaltyCountdown({ booking, onCheckedOut }) {
       <CardBody className="flex flex-col gap-3">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-overline uppercase text-ink-muted">
-              {isLate ? 'Over your booked time' : 'Time to check out'}
+            <p className="text-caption font-medium text-ink-muted">
+              {isLate ? t('penalty.late') : t('penalty.timeLeft')}
             </p>
             <p
               className={cn(
-                'numeric font-display text-display-lg',
+                'numeric whitespace-nowrap font-display text-display-lg',
                 isLate ? 'text-danger-fg' : urgent ? 'text-warning-fg' : 'text-ink'
               )}
             >
-              {isLate ? `+${status.lateMinutes} min` : clock(seconds)}
+              {isLate ? t('penalty.lateMin', { m: status.lateMinutes }) : clock(seconds)}
             </p>
           </div>
 
           {isLate && (
             <div className="text-right">
-              <p className="text-overline uppercase text-ink-muted">Penalty</p>
+              <p className="text-caption font-medium text-ink-muted">{t('penalty.label')}</p>
               <Money poisha={status.accruedPoisha} emphasis className="text-h1 text-danger-fg" />
             </div>
           )}
@@ -104,13 +106,12 @@ export default function PenaltyCountdown({ booking, onCheckedOut }) {
         {isLate ? (
           <Alert tone="danger">
             {status.cappedOut
-              ? `The penalty has reached its ${formatMoney(status.capPoisha)} cap.`
-              : `Accruing ${formatMoney(status.ratePoishaPerMin)} per minute. Your account is locked until it is settled.`}
+              ? t('penalty.capped', { cap: formatMoney(status.capPoisha) })
+              : t('penalty.accruing', { rate: formatMoney(status.ratePoishaPerMin) })}
           </Alert>
         ) : (
           <p className="text-caption text-ink-muted">
-            You have a {status.graceMinutes}-minute grace period after your slot ends. After that,{' '}
-            {formatMoney(status.ratePoishaPerMin)} per minute applies.
+            {t('penalty.grace', { grace: status.graceMinutes, rate: formatMoney(status.ratePoishaPerMin) })}
           </p>
         )}
 
@@ -123,7 +124,7 @@ export default function PenaltyCountdown({ booking, onCheckedOut }) {
           size="lg"
           variant={isLate ? 'danger' : 'primary'}
         >
-          {isLate ? 'Check out now' : 'Check out'}
+          {isLate ? t('penalty.checkOutNow') : t('penalty.checkOut')}
         </Button>
       </CardBody>
     </Card>

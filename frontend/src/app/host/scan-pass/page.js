@@ -5,16 +5,17 @@
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { ROLES } from '@/lib/constants';
 import PassScanner from '@/features/geofence/components/PassScanner';
+import PageHeader from '@/components/ui/PageHeader';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 function ScanScreen() {
+  const { t } = useLanguage();
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-col gap-5 px-4 py-8">
-      <div>
-        <h1 className="text-h1">Check in a driver</h1>
-        <p className="mt-1 text-body text-ink-muted">
-          For basements and gated compounds where automatic check-in cannot reach.
-        </p>
-      </div>
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10">
+      <PageHeader
+        title={t('host.scan.title')}
+        description={t('host.scan.desc')}
+      />
       <PassScanner />
     </main>
   );

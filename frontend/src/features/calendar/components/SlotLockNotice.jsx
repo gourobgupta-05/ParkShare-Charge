@@ -7,8 +7,10 @@
 import { useEffect, useState } from 'react';
 import Alert from '@/components/ui/Alert';
 import { PLATFORM } from '@/lib/constants';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 export default function SlotLockNotice({ createdAt, status }) {
+  const { t } = useLanguage();
   const ttlSeconds = PLATFORM.SLOT_LOCK_TTL_SECONDS || 600;
   const [remaining, setRemaining] = useState(null);
 
@@ -27,7 +29,7 @@ export default function SlotLockNotice({ createdAt, status }) {
   if (status !== 'PENDING_PAYMENT' || remaining === null) return null;
 
   if (remaining <= 0) {
-    return <Alert tone="danger">This hold has expired. The slot has been released.</Alert>;
+    return <Alert tone="danger">{t('booking.expired')}</Alert>;
   }
 
   const minutes = Math.floor(remaining / 60);

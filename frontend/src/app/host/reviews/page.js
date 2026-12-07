@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { useAuth } from '@/context/AuthContext';
 import { ROLES } from '@/lib/constants';
-import Spinner from '@/components/ui/Spinner';
+import { SkeletonList } from '@/components/ui/Spinner';
 import Alert from '@/components/ui/Alert';
 import Button from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
@@ -15,8 +15,11 @@ import Card, { CardBody } from '@/components/ui/Card';
 import { formatDate } from '@/lib/formatters';
 import StarRating from '@/features/reviews/components/StarRating';
 import { listForHost, replyToReview } from '@/features/reviews/api/review.api';
+import PageHeader from '@/components/ui/PageHeader';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 function ReplyBox({ review, onReplied }) {
+  const { t } = useLanguage();
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -24,7 +27,7 @@ function ReplyBox({ review, onReplied }) {
   if (review.hostReply?.body) {
     return (
       <div className="mt-3 rounded border-l-2 border-brand-primary bg-brand-primary-subtle px-3 py-2">
-        <p className="text-caption font-medium text-ink-brand">Your reply</p>
+        <p className="text-caption font-medium text-ink-brand">{t('host.rev.yourReply')}</p>
         <p className="mt-0.5 text-caption text-ink">{review.hostReply.body}</p>
       </div>
     );
@@ -51,17 +54,19 @@ function ReplyBox({ review, onReplied }) {
         maxLength={600}
         value={body}
         onChange={(e) => setBody(e.target.value)}
-        placeholder="Reply publicly…"
-        className="w-full rounded border border-line bg-surface px-3 py-2 text-caption text-ink placeholder:text-ink-subtle"
+        placeholder={t('host.rev.replyPh')}
+        aria-label={t('host.rev.replyAria')}
+        className="w-full rounded-[0.875rem] border-1.5 border-line bg-surface-raised px-3.5 py-2.5 text-body text-ink placeholder:text-ink-subtle focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-brand-primary/15"
       />
       <Button size="sm" className="mt-2" onClick={send} isLoading={busy} disabled={body.trim().length < 5}>
-        Post reply
+        {t('host.rev.post')}
       </Button>
     </div>
   );
 }
 
 function HostReviewsScreen() {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [data, setData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -78,22 +83,22 @@ function HostReviewsScreen() {
   useEffect(load, [load]);
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8">
-      <div>
-        <h1 className="text-h1">Your reviews</h1>
-        <p className="mt-1 text-body text-ink-muted">Feedback from drivers after completed sessions</p>
-      </div>
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10">
+      <PageHeader
+        title={t('host.rev.title')}
+        description={t('host.rev.desc')}
+      />
 
       {error && <Alert tone="danger">{error}</Alert>}
 
       {isLoading ? (
-        <div className="py-10"><Spinner label="Loading reviews" /></div>
+        <SkeletonList label={t('host.rev.loading')} />
       ) : (
         <>
           <Card>
             <CardBody className="flex items-center justify-between">
               <div>
-                <p className="text-overline uppercase text-ink-muted">Overall rating</p>
+                <p className="text-caption font-medium text-ink-muted">{t('host.rev.overall')}</p>
                 <p className="mt-1 font-display text-display text-ink">
                   {Number(data?.host?.avgRating || 0).toFixed(1)}
                 </p>
@@ -111,7 +116,7 @@ function HostReviewsScreen() {
                 <li key={r._id} className="rounded-lg border border-line bg-surface-raised p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-body font-medium text-ink">{r.driverId?.name || 'Driver'}</p>
+                      <p className="text-body font-medium text-ink">{r.driverId?.name || t('host.rev.driver')}</p>
                       <p className="text-caption text-ink-subtle">
                         {r.propertyId?.title} · {formatDate(r.createdAt)}
                       </p>
@@ -124,7 +129,7 @@ function HostReviewsScreen() {
               ))}
             </ul>
           ) : (
-            <EmptyState title="No reviews yet" description="Reviews appear here after drivers complete a session." />
+            <EmptyState title={t('host.rev.none')} description={t('host.rev.noneBody')} />
           )}
         </>
       )}

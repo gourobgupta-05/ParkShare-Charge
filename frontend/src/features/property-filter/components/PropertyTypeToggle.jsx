@@ -9,19 +9,21 @@
  */
 import { PROPERTY_TYPE } from '@/lib/constants';
 import { cn } from '@/lib/formatters';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 const OPTIONS = [
-  { value: 'ALL', label: 'All', countKey: 'all' },
-  { value: PROPERTY_TYPE.RESIDENTIAL, label: 'Residential', countKey: 'residential' },
-  { value: PROPERTY_TYPE.MALL, label: 'Mall', countKey: 'mall' },
+  { value: 'ALL', label: 'All', key: 'common.all', countKey: 'all' },
+  { value: PROPERTY_TYPE.RESIDENTIAL, label: 'Residential', key: 'common.residential', countKey: 'residential' },
+  { value: PROPERTY_TYPE.MALL, label: 'Mall', key: 'common.mallShort', countKey: 'mall' },
 ];
 
 export default function PropertyTypeToggle({ value = 'ALL', onChange, counts, disabled }) {
+  const { t } = useLanguage();
   return (
     <div
       role="radiogroup"
-      aria-label="Property category"
-      className="inline-flex w-full rounded-lg border border-line bg-surface-sunken p-1"
+      aria-label={t('search.category')}
+      className="inline-flex w-full rounded-full border border-line bg-surface-sunken p-1"
     >
       {OPTIONS.map((opt) => {
         const isActive = value === opt.value;
@@ -36,16 +38,16 @@ export default function PropertyTypeToggle({ value = 'ALL', onChange, counts, di
             disabled={disabled}
             onClick={() => onChange?.(opt.value)}
             className={cn(
-              'flex flex-1 items-center justify-center gap-1.5 rounded px-3 py-2',
+              'flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2',
               'text-caption font-medium transition-colors duration-fast disabled:opacity-50',
               isActive
                 ? opt.value === PROPERTY_TYPE.MALL
-                  ? 'bg-property-mall text-white shadow-1'
+                  ? 'bg-property-mall text-ink shadow-1'
                   : 'bg-brand-primary text-white shadow-1'
                 : 'text-ink-muted hover:text-ink'
             )}
           >
-            {opt.label}
+            {t(opt.key, opt.label)}
             {Number.isFinite(count) && (
               <span
                 className={cn(

@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import Spinner from '@/components/ui/Spinner';
+import Spinner, { SkeletonList } from '@/components/ui/Spinner';
 import Alert from '@/components/ui/Alert';
 import EmptyState from '@/components/ui/EmptyState';
 import { cn } from '@/lib/formatters';
@@ -15,8 +15,11 @@ import MessageBubble from '@/features/chat/components/MessageBubble';
 import Composer from '@/features/chat/components/Composer';
 import useChatSocket from '@/features/chat/hooks/useChatSocket';
 import { listThreads } from '@/features/chat/api/chat.api';
+import PageHeader from '@/components/ui/PageHeader';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 function ChatScreen() {
+  const { t } = useLanguage();
   const [threads, setThreads] = useState([]);
   const [active, setActive] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -47,32 +50,30 @@ function ChatScreen() {
   }, [messages.length, markRead]);
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-8">
-      <div>
-        <h1 className="text-h1">Messages</h1>
-        <p className="mt-1 text-body text-ink-muted">
-          Coordinate arrival and access. Phone numbers stay private on both sides.
-        </p>
-      </div>
+    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-10">
+      <PageHeader
+        title={t('chatPage.title')}
+        description={t('chatPage.desc')}
+      />
 
       {error && <Alert tone="danger" className="mt-4">{error}</Alert>}
 
       {isLoading ? (
-        <div className="py-16"><Spinner label="Loading conversations" /></div>
+        <div className="mt-6"><SkeletonList label={t('chatPage.loading')} count={3} /></div>
       ) : (
-        <div className="mt-5 grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+        <div className="mt-6 grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
           <section>
             <ThreadList threads={threads} activeId={active?._id} onSelect={setActive} />
           </section>
 
-          <section className="flex min-h-[60vh] flex-col overflow-hidden rounded-lg border border-line">
+          <section className="flex min-h-[60vh] flex-col overflow-hidden rounded-lg border border-line bg-surface-raised shadow-1">
             {active ? (
               <>
                 <header className="flex items-center justify-between border-b border-line bg-surface-raised px-4 py-3">
                   <div>
-                    <p className="text-h3 text-ink">{active.counterparty?.name}</p>
+                    <p className="font-display text-h2 text-ink">{active.counterparty?.name}</p>
                     <p className="text-caption text-ink-muted">
-                      {typingUser ? 'typing…' : active.property?.title || 'Booking'}
+                      {typingUser ? t('chat.typing') : active.property?.title || t('booking.booking')}
                     </p>
                   </div>
                   <span
@@ -81,12 +82,12 @@ function ChatScreen() {
                       isConnected ? 'bg-success-subtle text-success-fg' : 'bg-warning-subtle text-warning-fg'
                     )}
                   >
-                    {isConnected ? 'Live' : 'Reconnecting'}
+                    {isConnected ? t('chatPage.live') : t('chatPage.reconnecting')}
                   </span>
                 </header>
 
                 <div className="flex flex-1 flex-col gap-2 overflow-y-auto bg-surface-sunken px-3 py-3">
-                  {loadingMessages && <div className="py-6"><Spinner label="Loading messages" /></div>}
+                  {loadingMessages && <div className="py-6"><Spinner label={t('chat.loading')} /></div>}
                   {chatError && <Alert tone="danger">{chatError}</Alert>}
                   {!loadingMessages && !messages.length && (
                     <p className="py-6 text-center text-caption text-ink-muted">
@@ -104,8 +105,8 @@ function ChatScreen() {
             ) : (
               <div className="flex flex-1 items-center justify-center p-6">
                 <EmptyState
-                  title="No conversation selected"
-                  description="Chats open automatically once a booking is paid for."
+                  title={t('chatPage.none')}
+                  description={t('chatPage.noneBody')}
                 />
               </div>
             )}

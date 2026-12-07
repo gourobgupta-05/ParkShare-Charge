@@ -6,7 +6,6 @@
  * safe to own outright rather than being a shared composite shell.
  */
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import useUserLocation from '@/features/geo-search/hooks/useUserLocation';
 import useGeoSearch from '@/features/geo-search/hooks/useGeoSearch';
 import MapCanvas from '@/features/geo-search/components/MapCanvas';
@@ -17,9 +16,12 @@ import FilterBar from '@/features/property-filter/components/FilterBar';
 import { getCategoryCounts } from '@/features/property-filter/api/propertyFilter.api';
 import Alert from '@/components/ui/Alert';
 import Button from '@/components/ui/Button';
+import Icon from '@/components/ui/Icon';
 import { PLATFORM } from '@/lib/constants';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 export default function SearchPage() {
+  const { t } = useLanguage();
   const { coords, isPrecise, isLocating, error: locationError, locate } = useUserLocation();
   const { filters, updateFilter, resetFilters, results, summary, isLoading, error } = useGeoSearch(coords);
   const [selectedId, setSelectedId] = useState(null);
@@ -43,29 +45,25 @@ export default function SearchPage() {
   );
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-h1">Find parking</h1>
-          <p className="mt-1 text-body text-ink-muted">
-            {isPrecise ? 'Showing spaces near your location' : 'Showing spaces in central Dhaka'}
+          <h1 className="text-display-lg">{t('search.title')}</h1>
+          <p className="mt-1 text-lead text-ink-muted">
+            {isPrecise ? t('search.near') : t('search.centre')}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={locate} isLoading={isLocating}>
-            Use my location
-          </Button>
-          <Link href="/wallet">
-            <Button variant="ghost" size="sm">Wallet</Button>
-          </Link>
-        </div>
+        <Button variant="outline" size="sm" onClick={locate} isLoading={isLocating}>
+          <Icon name="pin" className="h-4 w-4" />
+          {t('search.useLocation')}
+        </Button>
       </header>
 
       {locationError && <Alert tone="warning" className="mt-4">{locationError}</Alert>}
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         {/* map column */}
-        <section className="order-2 h-[420px] lg:order-1 lg:h-[calc(100vh-220px)] lg:sticky lg:top-6">
+        <section className="order-2 h-[420px] xl:sticky xl:top-6 xl:order-1 xl:h-[calc(100vh-180px)]">
           <MapCanvas
             centre={coords}
             results={results}
@@ -76,8 +74,8 @@ export default function SearchPage() {
         </section>
 
         {/* filters + results column */}
-        <section className="order-1 flex flex-col gap-4 lg:order-2">
-          <div className="flex flex-col gap-4 rounded-lg border border-line bg-surface-raised p-4">
+        <section className="order-1 flex flex-col gap-4 xl:order-2">
+          <div className="flex flex-col gap-5 rounded-lg border border-line bg-surface-raised p-5 shadow-1">
             <PropertyTypeToggle
               value={filters.propertyType}
               onChange={(v) => updateFilter({ propertyType: v })}

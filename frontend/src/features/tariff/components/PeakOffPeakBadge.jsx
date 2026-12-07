@@ -5,6 +5,7 @@
  * everywhere in the app.
  */
 import { cn } from '@/lib/formatters';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 const STYLES = {
   PEAK: { className: 'bg-tariff-peak text-white', label: 'Peak' },
@@ -13,6 +14,7 @@ const STYLES = {
 };
 
 export default function PeakOffPeakBadge({ period, className }) {
+  const { t } = useLanguage();
   const style = STYLES[period] || STYLES.STANDARD;
   return (
     <span
@@ -22,7 +24,7 @@ export default function PeakOffPeakBadge({ period, className }) {
         className
       )}
     >
-      {style.label}
+      {t(`fare.${period}`, style.label)}
     </span>
   );
 }

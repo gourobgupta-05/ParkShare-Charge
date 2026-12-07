@@ -3,8 +3,17 @@
  */
 import { cn } from '@/lib/formatters';
 
+// Shared with Select so both controls look and behave the same.
+export const FIELD_CLASSES = cn(
+  'h-12 w-full rounded-[0.875rem] border-1.5 bg-surface-raised px-3.5 text-body text-ink',
+  'placeholder:text-ink-subtle transition duration-fast',
+  'focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-brand-primary/15 focus-visible:ring-offset-0',
+  'disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-muted'
+);
+
 export default function Input({ label, error, hint, id, className, ...props }) {
   const inputId = id || props.name;
+  const describedBy = error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined;
   return (
     <div className="flex w-full flex-col gap-1.5">
       {label && (
@@ -15,11 +24,9 @@ export default function Input({ label, error, hint, id, className, ...props }) {
       <input
         id={inputId}
         aria-invalid={Boolean(error)}
-        aria-describedby={error ? `${inputId}-error` : undefined}
+        aria-describedby={describedBy}
         className={cn(
-          'h-10 w-full rounded border bg-surface px-3 text-body text-ink',
-          'placeholder:text-ink-subtle',
-          'transition-colors duration-fast',
+          FIELD_CLASSES,
           error ? 'border-danger' : 'border-line hover:border-line-strong',
           className
         )}
@@ -30,7 +37,11 @@ export default function Input({ label, error, hint, id, className, ...props }) {
           {error}
         </span>
       ) : (
-        hint && <span className="text-caption text-ink-muted">{hint}</span>
+        hint && (
+          <span id={`${inputId}-hint`} className="text-caption text-ink-muted">
+            {hint}
+          </span>
+        )
       )}
     </div>
   );

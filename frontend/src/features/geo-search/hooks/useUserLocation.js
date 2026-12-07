@@ -20,7 +20,7 @@ export default function useUserLocation({ auto = true } = {}) {
 
   const locate = useCallback(() => {
     if (typeof window === 'undefined' || !navigator.geolocation) {
-      setError('This device cannot share its location. Showing central Dhaka.');
+      setError('This device cannot share its location. Showing the city centre.');
       return;
     }
     setIsLocating(true);
@@ -35,8 +35,8 @@ export default function useUserLocation({ auto = true } = {}) {
       (err) => {
         setError(
           err.code === err.PERMISSION_DENIED
-            ? 'Location permission is off. Showing central Dhaka — turn it on for nearby results.'
-            : 'Could not read your location. Showing central Dhaka.'
+            ? 'Location permission is off. Showing the city centre. Turn it on for nearby results.'
+            : 'Could not read your location. Showing the city centre.'
         );
         setIsLocating(false);
       },

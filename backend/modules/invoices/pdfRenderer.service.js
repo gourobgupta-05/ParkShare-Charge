@@ -15,7 +15,19 @@
  * ============================================================================
  */
 const { LAYOUT, LINE_LABELS } = require('./invoice.layout');
-const { formatPoisha } = require('../../utils/money');
+const { formatPoisha: formatPoishaDisplay } = require('../../utils/money');
+
+/*
+ * PDFKit's built-in fonts (Helvetica/Courier) only cover WinAnsi, so the Taka
+ * sign (U+09F3) and the arrow (U+2192) come out as garbage. Inside the PDF we
+ * write amounts as "BDT 1,250.00" and ranges with "to". The shared
+ * formatPoisha (used by the app and notifications) is left untouched.
+ */
+const pdfSafe = (value) =>
+  String(value ?? '')
+    .replace(/\u09F3\s*/g, 'BDT ')
+    .replace(/\s*\u2192\s*/g, ' to ');
+const formatPoisha = (poisha) => pdfSafe(formatPoishaDisplay(poisha));
 const ApiError = require('../../utils/ApiError');
 
 /** Lazy load so a missing dependency degrades instead of killing the server. */
@@ -125,7 +137,7 @@ function drawParties(doc, invoice) {
     .fontSize(sizes.caption)
     .fillColor(colors.inkMuted)
     .text(
-      `Session: ${dhakaDateTime(invoice.periodStart)}  →  ${dhakaDateTime(invoice.periodEnd)}   (Asia/Dhaka)` +
+      `Session: ${dhakaDateTime(invoice.periodStart)} to ${dhakaDateTime(invoice.periodEnd)}   (Asia/Dhaka)` +
         (invoice.totalKwh ? `      Energy metered: ${invoice.totalKwh.toFixed(2)} kWh` : '') +
         (invoice.tariffVersion ? `      BERC rates: ${invoice.tariffVersion}` : ''),
       margin + 10,
@@ -155,11 +167,11 @@ function drawTable(doc, invoice, startY) {
   const renderLine = (line) => {
     const isDiscount = line.code === 'DISCOUNT';
     doc.font(fonts.body).fontSize(sizes.body).fillColor(colors.ink);
-    doc.text(line.description || LINE_LABELS[line.code] || line.code, columns.description, y, { width: 195 });
+    doc.text(pdfSafe(line.description || LINE_LABELS[line.code] || line.code), columns.description, y, { width: 195 });
 
     if (line.detail) {
       doc.font(fonts.body).fontSize(sizes.caption).fillColor(colors.inkMuted);
-      doc.text(line.detail, columns.detail, y + 1, { width: 175 });
+      doc.text(pdfSafe(line.detail), columns.detail, y + 1, { width: 175 });
     }
 
     doc.font(fonts.mono).fontSize(sizes.body).fillColor(isDiscount ? colors.brand : colors.ink);
@@ -170,7 +182,7 @@ function drawTable(doc, invoice, startY) {
       { width: columns.amountWidth, align: 'right' }
     );
 
-    y += Math.max(18, doc.heightOfString(line.detail || '', { width: 175 }) + 6);
+    y += Math.max(18, doc.heightOfString(pdfSafe(line.detail), { width: 175 }) + 6);
   };
 
   subtotalLines.forEach(renderLine);

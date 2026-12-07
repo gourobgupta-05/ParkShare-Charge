@@ -15,10 +15,12 @@ import useMockLocation from '../hooks/useMockLocation';
 import { getTarget, manualCheckIn } from '../api/geofence.api';
 import ProximityRing from './ProximityRing';
 import EntryPassQr from './EntryPassQr';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 const CHECKIN_STATES = [BOOKING_STATUS.CONFIRMED, BOOKING_STATUS.EN_ROUTE];
 
 export default function GeofenceCheckInBanner({ booking, onCheckedIn }) {
+  const { lang, t } = useLanguage();
   const [meta, setMeta] = useState(null);
   const [showPass, setShowPass] = useState(false);
   const [manualBusy, setManualBusy] = useState(false);
@@ -49,9 +51,11 @@ export default function GeofenceCheckInBanner({ booking, onCheckedIn }) {
   if (booking?.status === BOOKING_STATUS.ACTIVE || isCheckedIn) {
     return (
       <Alert tone="success">
-        <span className="font-medium">Checked in.</span> Your session is active
-        {booking?.checkIn?.method === 'QR_PASS' && ' — verified with your entry pass'}
-        {booking?.checkIn?.method === 'MANUAL' && ' — checked in manually'}.
+        <span className="font-medium">{t('checkin.done')}</span>
+        {t('checkin.active')}
+        {booking?.checkIn?.method === 'QR_PASS' && t('checkin.viaPass')}
+        {booking?.checkIn?.method === 'MANUAL' && t('checkin.viaManual')}
+        {lang === 'bn' ? '।' : '.'}
       </Alert>
     );
   }
@@ -73,13 +77,13 @@ export default function GeofenceCheckInBanner({ booking, onCheckedIn }) {
     <Card>
       <CardBody className="flex flex-col items-center gap-4">
         <div className="text-center">
-          <p className="text-h3 text-ink">Arriving at {meta?.property?.title || 'the space'}</p>
+          <p className="text-h3 text-ink">{t('checkin.arriving', { place: meta?.property?.title || t('checkin.theSpace') })}</p>
           <p className="mt-0.5 text-caption text-ink-muted">
-            We check you in automatically when you reach the entrance.
+            {t('checkin.auto')}
           </p>
         </div>
 
-        {!proximity && !error && <Spinner label="Finding your location" />}
+        {!proximity && !error && <Spinner label={t('checkin.finding')} />}
 
         {proximity && (
           <ProximityRing
@@ -104,14 +108,14 @@ export default function GeofenceCheckInBanner({ booking, onCheckedIn }) {
 
         <div className="flex flex-wrap justify-center gap-2">
           <Button variant="outline" size="sm" onClick={refresh}>
-            Check again
+            {t('checkin.again')}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => setShowPass((s) => !s)}>
-            {showPass ? 'Hide entry pass' : 'Use entry pass'}
+            {showPass ? t('checkin.hidePass') : t('checkin.usePass')}
           </Button>
           {(permissionDenied || proximity?.isInside === false) && (
             <Button variant="ghost" size="sm" onClick={checkInManually} isLoading={manualBusy}>
-              Check in manually
+              {t('checkin.manual')}
             </Button>
           )}
         </div>
@@ -124,7 +128,7 @@ export default function GeofenceCheckInBanner({ booking, onCheckedIn }) {
         {mock.enabled && meta?.target && (
           <div className="w-full rounded border border-dashed border-line bg-surface-sunken p-3">
             <p className="text-caption font-medium text-ink-muted">
-              Simulate distance (development only)
+              {t('checkin.simulate')}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               {[200, 50, 20, 8, 0].map((m) => (
@@ -142,7 +146,7 @@ export default function GeofenceCheckInBanner({ booking, onCheckedIn }) {
                 onClick={mock.clear}
                 className="rounded-full border border-line px-2.5 py-1 text-caption text-ink-muted"
               >
-                Use real GPS
+                {t('checkin.realGps')}
               </button>
             </div>
           </div>

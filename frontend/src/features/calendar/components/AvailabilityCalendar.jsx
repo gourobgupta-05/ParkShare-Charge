@@ -7,10 +7,11 @@
  */
 import { PLATFORM } from '@/lib/constants';
 import { cn } from '@/lib/formatters';
-import Spinner from '@/components/ui/Spinner';
+import { Skeleton } from '@/components/ui/Spinner';
 import Alert from '@/components/ui/Alert';
 import EmptyState from '@/components/ui/EmptyState';
 import { dhakaToday } from '../hooks/useSlotAvailability';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -23,6 +24,7 @@ function upcomingDays(count = 14) {
     out.push({
       value: d.toISOString().slice(0, 10),
       weekday: DAY_LABELS[d.getUTCDay()],
+      dow: d.getUTCDay(),
       dayNum: d.getUTCDate(),
     });
   }
@@ -32,12 +34,13 @@ function upcomingDays(count = 14) {
 export default function AvailabilityCalendar({
   date, onDateChange, day, isLoading, error, selectedIndexes = [], onToggleSlot,
 }) {
+  const { t } = useLanguage();
   const days = upcomingDays();
 
   return (
     <div className="flex flex-col gap-4">
       {/* date strip */}
-      <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Choose a date">
+      <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label={t('calendar.chooseDate')}>
         {days.map((d) => {
           const active = d.value === date;
           return (
@@ -48,14 +51,14 @@ export default function AvailabilityCalendar({
               aria-selected={active}
               onClick={() => onDateChange(d.value)}
               className={cn(
-                'flex min-w-[56px] shrink-0 flex-col items-center rounded-lg border px-2 py-2 transition-colors duration-fast',
+                'flex min-w-[58px] shrink-0 flex-col items-center rounded-[0.875rem] border-1.5 px-2 py-2 transition-colors duration-fast',
                 active
                   ? 'border-brand-primary bg-brand-primary text-white'
                   : 'border-line bg-surface text-ink-muted hover:border-line-strong'
               )}
             >
-              <span className="text-caption">{d.weekday}</span>
-              <span className={cn('numeric text-h3', active ? 'text-white' : 'text-ink')}>{d.dayNum}</span>
+              <span className="text-caption">{t(`days.${d.dow}`, d.weekday)}</span>
+              <span className={cn('font-display text-h2 font-bold', active ? 'text-white' : 'text-ink')}>{d.dayNum}</span>
             </button>
           );
         })}
@@ -64,32 +67,33 @@ export default function AvailabilityCalendar({
       {error && <Alert tone="danger">{error}</Alert>}
 
       {isLoading && (
-        <div className="py-8">
-          <Spinner label="Loading availability" />
+        <div className="grid grid-cols-4 gap-2 sm:grid-cols-6" aria-busy="true">
+          <span className="sr-only">{t('calendar.loading')}</span>
+          {Array.from({ length: 12 }).map((_, i) => (
+            <Skeleton key={i} className="h-10 rounded-[0.625rem]" />
+          ))}
         </div>
       )}
 
       {!isLoading && day && !day.hasRules && (
         <EmptyState
-          title="Calendar not open yet"
-          description="This host has not published availability for this space. Try another space or check back later."
+          title={t('calendar.notOpenTitle')}
+          description={t('calendar.notOpenBody')}
         />
       )}
 
       {!isLoading && day?.isBlackout && (
-        <Alert tone="warning">The host has blocked this date.</Alert>
+        <Alert tone="warning">{t('calendar.blocked')}</Alert>
       )}
 
       {!isLoading && day?.hasRules && !day.isBlackout && (
         <>
           <div className="flex items-center justify-between">
             <p className="text-caption text-ink-muted">
-              <span className="numeric font-medium text-ink">{day.summary.available}</span> of{' '}
-              <span className="numeric">{day.summary.total}</span> slots free ·{' '}
-              {day.slotMinutes}-minute steps
+              {t('calendar.free', { available: day.summary.available, total: day.summary.total, step: day.slotMinutes })}
             </p>
             <p className="text-caption text-ink-subtle">
-              Minimum {PLATFORM.MIN_BOOKING_MINUTES} min
+              {t('calendar.minimum', { min: PLATFORM.MIN_BOOKING_MINUTES })}
             </p>
           </div>
 
@@ -105,7 +109,7 @@ export default function AvailabilityCalendar({
                   aria-pressed={isSelected}
                   title={slot.reason ? slot.reason.toLowerCase() : 'available'}
                   className={cn(
-                    'numeric rounded border px-2 py-2 text-caption transition-colors duration-fast',
+                    'numeric rounded-[0.625rem] border-1.5 px-2 py-2.5 text-caption transition-colors duration-fast',
                     isSelected && 'border-brand-primary bg-brand-primary text-white',
                     !isSelected && slot.isAvailable && 'border-line bg-surface text-ink hover:border-brand-primary',
                     !slot.isAvailable && slot.reason === 'BOOKED' && 'cursor-not-allowed border-line bg-surface-sunken text-ink-subtle line-through',
@@ -120,13 +124,13 @@ export default function AvailabilityCalendar({
 
           <div className="flex flex-wrap gap-3 text-caption text-ink-muted">
             <span className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-sm border border-line bg-surface" /> Free
+              <span className="h-3 w-3 rounded-sm border border-line bg-surface" /> {t('calendar.legendFree')}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-sm bg-brand-primary" /> Selected
+              <span className="h-3 w-3 rounded-sm bg-brand-primary" /> {t('calendar.legendSelected')}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-sm bg-surface-sunken" /> Taken or past
+              <span className="h-3 w-3 rounded-sm bg-surface-sunken" /> {t('calendar.legendTaken')}
             </span>
           </div>
         </>

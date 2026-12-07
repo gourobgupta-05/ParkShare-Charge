@@ -7,7 +7,7 @@ import { formatMoney, cn } from '@/lib/formatters';
 
 export default function Money({ poisha, className, emphasis = false }) {
   return (
-    <span className={cn('numeric', emphasis && 'font-display font-semibold text-ink', className)}>
+    <span className={cn('numeric', emphasis && 'font-medium text-ink', className)}>
       {formatMoney(poisha)}
     </span>
   );

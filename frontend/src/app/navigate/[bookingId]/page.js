@@ -8,15 +8,18 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import Spinner from '@/components/ui/Spinner';
+import PageHeader from '@/components/ui/PageHeader';
 import Alert from '@/components/ui/Alert';
-import Button from '@/components/ui/Button';
+import Button, { buttonStyles } from '@/components/ui/Button';
 import useTurnByTurn from '@/features/navigation/hooks/useTurnByTurn';
 import RouteMap from '@/features/navigation/components/RouteMap';
 import EtaBanner from '@/features/navigation/components/EtaBanner';
 import TurnList from '@/features/navigation/components/TurnList';
 import { getDestination, getProviderStatus } from '@/features/navigation/api/navigation.api';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 function NavigateScreen() {
+  const { t } = useLanguage();
   const { bookingId } = useParams();
   const [meta, setMeta] = useState(null);
   const [providerInfo, setProviderInfo] = useState(null);
@@ -42,25 +45,22 @@ function NavigateScreen() {
       <main className="mx-auto w-full max-w-2xl px-4 py-10">
         <Alert tone="danger">{loadError}</Alert>
         <Link href="/bookings" className="mt-4 inline-block text-caption text-ink-brand underline">
-          Back to bookings
+          {t('nav2.backBookings')}
         </Link>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-6">
-      <Link href={`/bookings/${bookingId}`} className="text-caption text-ink-muted underline hover:text-ink">
-        ← Back to booking
-      </Link>
-
-      <header className="mt-3">
-        <h1 className="text-h1">Navigate to the entrance</h1>
-        <p className="mt-1 text-body text-ink-muted">
-          {meta?.property?.title || 'Loading your destination…'}
-          {meta?.destination?.usedEntrance === false && ' · host has not pinned a gate, routing to the map pin'}
-        </p>
-      </header>
+    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-10">
+      <PageHeader
+        back={{ href: `/bookings/${bookingId}`, label: t('inv.back') }}
+        title={t('nav2.title')}
+        description={
+          (meta?.property?.title || t('nav2.loadingDest')) +
+          (meta?.destination?.usedEntrance === false ? '. The host has not pinned a gate, so this routes to the map pin.' : '')
+        }
+      />
 
       {permissionDenied && (
         <Alert tone="warning" className="mt-4">
@@ -77,15 +77,15 @@ function NavigateScreen() {
         <aside className="order-1 flex flex-col gap-4 lg:order-2">
           {!position && !error && (
             <div className="rounded-lg border border-line bg-surface-raised p-6">
-              <Spinner label="Waiting for your location" />
+              <Spinner label={t('nav2.waiting')} />
             </div>
           )}
 
           <EtaBanner route={route} hasArrived={hasArrived} isSimulated={providerInfo?.isSimulated} />
 
           {hasArrived ? (
-            <Link href={`/bookings/${bookingId}`}>
-              <Button fullWidth size="lg">Continue to check in</Button>
+            <Link href={`/bookings/${bookingId}`} className={buttonStyles({ size: 'lg', fullWidth: true })}>
+              {t('nav2.continue')}
             </Link>
           ) : (
             route && (
@@ -99,7 +99,7 @@ function NavigateScreen() {
 
           {!route && position && (
             <Button onClick={start} isLoading={isStarting} fullWidth>
-              Start navigation
+              {t('nav2.start')}
             </Button>
           )}
         </aside>

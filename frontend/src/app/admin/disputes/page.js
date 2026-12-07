@@ -5,21 +5,24 @@
 import { useCallback, useEffect, useState } from 'react';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { ROLES } from '@/lib/constants';
-import Spinner from '@/components/ui/Spinner';
+import { SkeletonList } from '@/components/ui/Spinner';
 import Alert from '@/components/ui/Alert';
 import Money from '@/components/ui/Money';
 import Card, { CardBody } from '@/components/ui/Card';
 import DisputeTable from '@/features/escrow/components/DisputeTable';
 import { listHolds } from '@/features/escrow/api/escrow.api';
+import PageHeader from '@/components/ui/PageHeader';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 const FILTERS = [
-  { value: '', label: 'All' },
-  { value: 'HELD', label: 'Held' },
-  { value: 'RELEASED', label: 'Released' },
-  { value: 'REFUNDED', label: 'Refunded' },
+  { value: '', label: 'All', key: 'common.all' },
+  { value: 'HELD', label: 'Held', key: 'admin.disp.held' },
+  { value: 'RELEASED', label: 'Released', key: 'admin.disp.released' },
+  { value: 'REFUNDED', label: 'Refunded', key: 'admin.disp.refunded' },
 ];
 
 function DisputesScreen() {
+  const { t } = useLanguage();
   const [status, setStatus] = useState('HELD');
   const [data, setData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -37,21 +40,21 @@ function DisputesScreen() {
   useEffect(load, [load]);
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-8">
-      <div>
-        <h1 className="text-h1">Escrow &amp; disputes</h1>
-        <p className="mt-1 text-body text-ink-muted">
-          Every hold on the platform. Refunds append a reversing ledger entry — nothing is edited.
-        </p>
-      </div>
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10">
+      <PageHeader
+        title={t('admin.disp.title')}
+        description={t('admin.disp.desc')}
+      />
 
       {data?.byStatus?.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-3">
           {data.byStatus.map((row) => (
             <Card key={row._id}>
               <CardBody>
-                <p className="text-overline uppercase text-ink-muted">{row._id.replace(/_/g, ' ')}</p>
-                <p className="mt-1 font-display text-h1 text-ink">
+                <p className="text-caption font-medium text-ink-muted">
+                  {row._id.charAt(0) + row._id.slice(1).toLowerCase().replace(/_/g, ' ')}
+                </p>
+                <p className="mt-1 text-h1 text-ink">
                   <Money poisha={row.amountPoisha} />
                 </p>
                 <p className="numeric text-caption text-ink-muted">{row.count} hold{row.count === 1 ? '' : 's'}</p>
@@ -73,7 +76,7 @@ function DisputesScreen() {
                 : 'border-line text-ink-muted hover:border-line-strong'
             }`}
           >
-            {f.label}
+            {t(f.key, f.label)}
           </button>
         ))}
       </div>
@@ -81,7 +84,7 @@ function DisputesScreen() {
       {error && <Alert tone="danger">{error}</Alert>}
 
       {isLoading ? (
-        <div className="py-10"><Spinner label="Loading escrow holds" /></div>
+        <SkeletonList label={t('admin.disp.loading')} />
       ) : (
         <DisputeTable holds={data?.items || []} onChanged={load} />
       )}

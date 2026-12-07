@@ -32,7 +32,7 @@ export default function EtaBanner({ route, hasArrived, isSimulated }) {
     <div className="rounded-lg border border-line bg-surface-raised p-4">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <p className="text-overline uppercase text-ink-muted">Arriving in</p>
+          <p className="text-caption font-medium text-ink-muted">Arriving in</p>
           <p className="font-display text-display-lg text-ink">
             <span className="numeric">{eta.value}</span>
             <span className="ml-1 text-h2 text-ink-muted">{eta.unit}</span>

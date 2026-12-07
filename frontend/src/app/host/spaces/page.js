@@ -6,8 +6,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import { ROLES, VERIFICATION_STATUS } from '@/lib/constants';
-import Spinner from '@/components/ui/Spinner';
+import { ROLES, VERIFICATION_STATUS, PROPERTY_TYPE } from '@/lib/constants';
+import { SkeletonCard } from '@/components/ui/Spinner';
+import PageHeader from '@/components/ui/PageHeader';
+import Icon from '@/components/ui/Icon';
+import BayTile from '@/components/space/BayTile';
 import Alert from '@/components/ui/Alert';
 import Button from '@/components/ui/Button';
 import Money from '@/components/ui/Money';
@@ -15,8 +18,10 @@ import EmptyState from '@/components/ui/EmptyState';
 import { cn } from '@/lib/formatters';
 import SpaceProvisionForm from '@/features/host-verification/components/SpaceProvisionForm';
 import { listMySpaces, setPublished, getMine } from '@/features/host-verification/api/hostVerification.api';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 function SpacesScreen() {
+  const { t } = useLanguage();
   const [spaces, setSpaces] = useState([]);
   const [verification, setVerification] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -52,17 +57,14 @@ function SpacesScreen() {
   const isApproved = verification?.accountStatus === VERIFICATION_STATUS.APPROVED;
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8">
-      <div>
-        <h1 className="text-h1">Your spaces</h1>
-        <p className="mt-1 text-body text-ink-muted">List a bay, open its calendar, then publish it.</p>
-      </div>
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10">
+      <PageHeader title={t('host.spaces.title')} description={t('host.spaces.desc')} />
 
-      {!isApproved && (
-        <Alert tone="warning">
-          You are not verified yet, so spaces cannot be published.{' '}
+      {!isApproved && !isLoading && (
+        <Alert tone="warning" title={t('host.spaces.notVerified')}>
+          Spaces can’t be published until your documents are approved.{' '}
           <Link href="/host/verification" className="font-medium underline">
-            Finish verification
+            {t('host.spaces.finish')}
           </Link>
         </Alert>
       )}
@@ -70,56 +72,76 @@ function SpacesScreen() {
       {error && <Alert tone="danger">{error}</Alert>}
 
       {isLoading ? (
-        <div className="py-10"><Spinner label="Loading your spaces" /></div>
+        <div className="grid gap-4 sm:grid-cols-2" aria-busy="true">
+          <span className="sr-only">Loading your spaces</span>
+          <SkeletonCard lines={3} />
+          <SkeletonCard lines={3} />
+        </div>
       ) : (
         <>
           {spaces.length ? (
-            <ul className="flex flex-col gap-3">
-              {spaces.map((s) => (
-                <li
-                  key={s._id}
-                  className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-line bg-surface-raised p-4"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-h3 text-ink">{s.title}</p>
-                    <p className="truncate text-caption text-ink-muted">
-                      {[s.address?.area, s.address?.city].filter(Boolean).join(', ')}
-                    </p>
-                    <p className="mt-1 text-caption text-ink-subtle">
-                      <Money poisha={s.pricePerHourPoisha} className="text-inherit" />/hr
-                      {s.hasCharger && ` · ⚡ ${s.chargerSpec?.kw ?? '—'} kW`}
-                    </p>
-                    {!s.hasAvailability && (
-                      <p className="mt-1 text-caption text-warning-fg">
-                        No calendar yet —{' '}
-                        <Link href="/host/availability" className="underline">open it</Link>
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex shrink-0 flex-col items-end gap-2">
-                    <span
-                      className={cn(
-                        'rounded-full px-2 py-0.5 text-caption font-medium',
-                        s.isPublished ? 'bg-brand-primary text-white' : 'bg-surface-sunken text-ink-muted'
+            <ul className="grid gap-4 sm:grid-cols-2">
+              {spaces.map((s) => {
+                const isMall = s.propertyType === PROPERTY_TYPE.MALL;
+                return (
+                  <li key={s._id} className="flex flex-col overflow-hidden rounded-lg border border-line bg-surface-raised shadow-1">
+                    <div className="relative h-28">
+                      <BayTile isMall={isMall} hasCharger={s.hasCharger} />
+                      <span
+                        className={cn(
+                          'absolute right-3 top-3 rounded-full px-2.5 py-1 text-caption font-medium',
+                          s.isPublished ? 'bg-brand-primary text-white' : 'border-1.5 border-dashed border-ink-muted bg-surface-raised text-ink-muted'
+                        )}
+                      >
+                        {s.isPublished ? t('host.spaces.live') : t('host.spaces.draft')}
+                      </span>
+                    </div>
+                    <div className="flex flex-1 flex-col gap-3 p-4">
+                      <div className="min-w-0">
+                        <p className="font-display text-h2 leading-tight text-ink">{s.title}</p>
+                        <p className="mt-0.5 flex items-center gap-1 text-caption text-ink-muted">
+                          <Icon name="pin" className="h-3.5 w-3.5" />
+                          {[s.address?.area, s.address?.city].filter(Boolean).join(', ')}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-full bg-surface-sunken px-2.5 py-1 text-caption text-ink">
+                          <Money poisha={s.pricePerHourPoisha} /> {t('common.perHour')}
+                        </span>
+                        {s.hasCharger && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-brand-primary-subtle px-2.5 py-1 text-caption font-medium text-ink-brand">
+                            <Icon name="bolt" filled className="h-3.5 w-3.5" />
+                            <span className="numeric">{s.chargerSpec?.kw ?? '—'} kW</span>
+                          </span>
+                        )}
+                      </div>
+                      {!s.hasAvailability && (
+                        <p className="text-caption text-warning-fg">
+                          {t('host.spaces.noCalendar')}{' '}
+                          <Link href="/host/availability" className="font-medium underline">{t('host.spaces.openIt')}</Link>{' '}
+                          {t('host.spaces.beforePublish')}
+                        </p>
                       )}
-                    >
-                      {s.isPublished ? 'live' : 'draft'}
-                    </span>
-                    <Button
-                      size="sm"
-                      variant={s.isPublished ? 'ghost' : 'outline'}
-                      isLoading={busyId === String(s._id)}
-                      onClick={() => togglePublish(s)}
-                    >
-                      {s.isPublished ? 'Unpublish' : 'Publish'}
-                    </Button>
-                  </div>
-                </li>
-              ))}
+                      <div className="mt-auto flex items-center justify-between gap-2 border-t border-line pt-3">
+                        <Link href={`/space/${s._id}`} className="rounded text-caption font-medium text-ink-brand underline underline-offset-4">
+                          {t('host.spaces.asDriver')}
+                        </Link>
+                        <Button
+                          size="sm"
+                          variant={s.isPublished ? 'ghost' : 'primary'}
+                          isLoading={busyId === String(s._id)}
+                          onClick={() => togglePublish(s)}
+                        >
+                          {s.isPublished ? t('host.spaces.unpublish') : t('host.spaces.publish')}
+                        </Button>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
-            <EmptyState title="No spaces yet" description="Add your first bay below." />
+            <EmptyState title={t('host.spaces.none')} description={t('host.spaces.noneBody')} />
           )}
 
           <SpaceProvisionForm onCreated={load} />

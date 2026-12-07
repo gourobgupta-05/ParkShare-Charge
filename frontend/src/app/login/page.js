@@ -7,9 +7,12 @@ import { useAuth, HOME_BY_ROLE } from '@/context/AuthContext';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Alert from '@/components/ui/Alert';
-import Card, { CardBody } from '@/components/ui/Card';
+import Spinner from '@/components/ui/Spinner';
+import AuthLayout from '@/components/auth/AuthLayout';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 function LoginForm() {
+  const { t } = useLanguage();
   const { login } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
@@ -34,34 +37,45 @@ function LoginForm() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-6">
-      <h1 className="text-h1">Sign in</h1>
-      <p className="mt-1 text-body text-ink-muted">Drivers, hosts and admins use the same form.</p>
-
-      <Card className="mt-6">
-        <CardBody>
-          <form onSubmit={submit} className="flex flex-col gap-4">
-            {error && <Alert tone="danger">{error}</Alert>}
-            <Input label="Email" name="email" type="email" value={form.email} onChange={change} required autoComplete="email" />
-            <Input label="Password" name="password" type="password" value={form.password} onChange={change} required autoComplete="current-password" />
-            <Button type="submit" isLoading={busy} fullWidth>Sign in</Button>
-          </form>
-        </CardBody>
-      </Card>
-
-      <p className="mt-5 text-caption text-ink-muted">
-        New here?{' '}
-        <Link href="/register/driver" className="text-ink-brand underline">Create a driver account</Link>
-        {' · '}
-        <Link href="/register/host" className="text-ink-brand underline">List a space</Link>
-      </p>
-    </main>
+    <AuthLayout
+      title={t('auth.login.title')}
+      subtitle={t('auth.login.subtitle')}
+      panelBn="আবার স্বাগতম"
+      panelTitle={t('auth.login.panelTitle')}
+      panelBody={t('auth.login.panelBody')}
+      footer={
+        <div className="flex flex-col gap-2">
+          <span>{t('auth.login.newHere')}</span>
+          <div className="flex flex-wrap gap-x-5 gap-y-2">
+            <Link href="/register/driver" className="font-medium text-ink-brand underline underline-offset-4">
+              {t('auth.login.createDriver')}
+            </Link>
+            <Link href="/register/host" className="font-medium text-ink-brand underline underline-offset-4">
+              {t('auth.login.listSpace')}
+            </Link>
+          </div>
+        </div>
+      }
+    >
+      <form onSubmit={submit} className="flex flex-col gap-5">
+        {error && <Alert tone="danger">{error}</Alert>}
+        <Input label={t('fields.email')} name="email" type="email" value={form.email} onChange={change} required autoComplete="email" />
+        <Input label={t('fields.password')} name="password" type="password" value={form.password} onChange={change} required autoComplete="current-password" />
+        <Button type="submit" size="lg" isLoading={busy} fullWidth className="mt-1">{t('auth.login.submit')}</Button>
+      </form>
+    </AuthLayout>
   );
 }
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-ink-muted">Loading…</div>}>
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center">
+          <Spinner label="Loading sign-in" />
+        </div>
+      }
+    >
       <LoginForm />
     </Suspense>
   );
