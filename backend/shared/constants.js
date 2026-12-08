@@ -165,6 +165,17 @@ const CONNECTOR_TYPE = Object.freeze({
   DOMESTIC_3PIN: 'DOMESTIC_3PIN',
 });
 
+/**
+ * Realistic charger power per property type, in kW. 3.3 kW is a slow
+ * single-phase home unit; 22 kW is the most a three-phase home or AC wall box
+ * delivers; malls may add DC fast chargers up to 60 kW. The IoT simulator
+ * draws power from chargerSpec.kw, so this keeps the live chart believable.
+ */
+const CHARGER_KW_RANGE = Object.freeze({
+  RESIDENTIAL: Object.freeze({ min: 3.3, max: 22 }),
+  MALL: Object.freeze({ min: 3.3, max: 60 }),
+});
+
 /* -------------------------------------------------------- NOTIFICATIONS --- */
 const NOTIFICATION_TYPE = Object.freeze({
   BOOKING: 'BOOKING',
@@ -315,6 +326,7 @@ module.exports = {
   SESSION_STATUS,
   TARIFF_PERIOD,
   CONNECTOR_TYPE,
+  CHARGER_KW_RANGE,
   NOTIFICATION_TYPE,
   PLATFORM,
   BERC_SLABS,

@@ -15,6 +15,8 @@ import { PROPERTY_TYPE, CONNECTOR_TYPE, VERIFICATION_STATUS } from '@/lib/consta
 import { cn } from '@/lib/formatters';
 import { getMine, saveDraft, submit } from '../api/hostVerification.api';
 import DocUploader from './DocUploader';
+import { useLanguage } from '@/i18n/LanguageProvider';
+import { chargerKwRange, chargerKwError } from '../chargerKw';
 
 const CONNECTORS = [
   { value: '', label: 'Select connector' },
@@ -37,6 +39,8 @@ const STATUS_TONE = {
 };
 
 export default function VerificationWizard() {
+  const { t } = useLanguage();
+  const [kwError, setKwError] = useState(null);
   const [data, setData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [busy, setBusy] = useState(null);
@@ -85,9 +89,14 @@ export default function VerificationWizard() {
   const docOf = (kind) => verification.documents?.find((d) => d.kind === kind);
 
   async function save() {
-    setBusy('save');
     setError(null);
     setMessage(null);
+    const kwProblem = form.hasCharger && form.ratedKw !== ''
+      ? chargerKwError(t, form.ratedKw, verification.propertyType)
+      : null;
+    setKwError(kwProblem);
+    if (kwProblem) return;
+    setBusy('save');
     try {
       await saveDraft({
         nid: {
@@ -262,9 +271,15 @@ export default function VerificationWizard() {
                 <Input
                   label="Rated power (kW)"
                   type="number"
+                  inputMode="decimal"
+                  min={chargerKwRange(verification.propertyType).min}
+                  max={chargerKwRange(verification.propertyType).max}
+                  step="0.1"
                   value={form.ratedKw}
                   disabled={!canEdit}
-                  onChange={(e) => setForm((f) => ({ ...f, ratedKw: e.target.value }))}
+                  onChange={(e) => { setForm((f) => ({ ...f, ratedKw: e.target.value })); setKwError(null); }}
+                  hint={t('spaceForm.kwHint', chargerKwRange(verification.propertyType))}
+                  error={kwError}
                 />
                 <Select
                   label="Connector"

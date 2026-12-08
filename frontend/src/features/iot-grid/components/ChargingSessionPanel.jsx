@@ -155,6 +155,22 @@ export default function ChargingSessionPanel({ booking, onStopped }) {
           <>
             <VoltageGauge latest={latest} session={session} isRunning={isRunning} />
 
+            {/* In the normal flow (not over the chart) so it never hides readings. */}
+            {outageActive && (
+              <div role="status">
+                <Alert
+                  tone={onBackup ? 'info' : 'warning'}
+                  title={
+                    onBackup
+                      ? t(backupType === 'GENERATOR' ? 'charging.backupTitleGenerator' : 'charging.backupTitleIps')
+                      : t('charging.outageTitle')
+                  }
+                >
+                  {onBackup ? t('charging.backupBody') : t('charging.outageBody')}
+                </Alert>
+              </div>
+            )}
+
             <div className="flex gap-2">
               {[
                 { key: 'kw', label: t('charging.power') },
@@ -177,29 +193,13 @@ export default function ChargingSessionPanel({ booking, onStopped }) {
               ))}
             </div>
 
-            <div className="relative">
-              <LivePowerChart readings={readings} isRunning={isRunning} metric={metric} />
-              {outageActive && (
-                <div className="absolute inset-x-2 top-2" role="status">
-                  <Alert
-                    tone={onBackup ? 'info' : 'warning'}
-                    title={
-                      onBackup
-                        ? t(backupType === 'GENERATOR' ? 'charging.backupTitleGenerator' : 'charging.backupTitleIps')
-                        : t('charging.outageTitle')
-                    }
-                  >
-                    {onBackup ? t('charging.backupBody') : t('charging.outageBody')}
-                  </Alert>
-                </div>
-              )}
-            </div>
+            <LivePowerChart readings={readings} isRunning={isRunning} metric={metric} />
 
             {restored && !outageActive && <Alert tone="success">{t('charging.restored')}</Alert>}
 
             {canControlGrid && (
               <div className="flex flex-wrap items-center gap-3">
-                <Button variant="outline" size="sm" onClick={toggleGrid} isLoading={gridBusy}>
+                <Button variant="outline-inverse" size="sm" onClick={toggleGrid} isLoading={gridBusy}>
                   {outageActive ? t('charging.restorePower') : t('charging.simulateOutage')}
                 </Button>
                 <span className="text-caption text-ink-inverse/60">{t('charging.gridHint')}</span>

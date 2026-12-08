@@ -11,6 +11,10 @@ const VARIANTS = {
   primary: `bg-brand-primary text-white hover:bg-brand-primary-hover ${SOLID}`,
   secondary: `bg-surface-inverse text-ink-inverse hover:bg-ink-muted ${SOLID}`,
   outline: 'border-2 border-ink bg-transparent text-ink hover:bg-ink hover:text-ink-inverse',
+  // For dark panels (bg-surface-inverse): light outline that fills on hover,
+  // with the focus ring's offset matched to the dark background.
+  'outline-inverse':
+    'border-2 border-ink-inverse/70 bg-transparent text-ink-inverse hover:border-ink-inverse hover:bg-ink-inverse hover:text-ink focus-visible:ring-offset-surface-inverse',
   ghost: 'text-ink-muted hover:bg-surface-sunken hover:text-ink',
   danger: `bg-danger text-white hover:bg-danger-fg ${SOLID}`,
   // Marigold is a fill only: ink text on top, never white.

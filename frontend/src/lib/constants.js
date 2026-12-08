@@ -42,6 +42,12 @@ export const CONNECTOR_TYPE = Object.freeze({
   TYPE_2: 'TYPE_2', CCS2: 'CCS2', CHADEMO: 'CHADEMO', GBT: 'GBT', DOMESTIC_3PIN: 'DOMESTIC_3PIN',
 });
 
+// Realistic charger power per property type (kW). Mirrors backend CHARGER_KW_RANGE.
+export const CHARGER_KW_RANGE = Object.freeze({
+  RESIDENTIAL: Object.freeze({ min: 3.3, max: 22 }),
+  MALL: Object.freeze({ min: 3.3, max: 60 }),
+});
+
 export const PLATFORM = Object.freeze({
   COMMISSION_RATE: 0.12,
   VAT_RATE: 0.15,

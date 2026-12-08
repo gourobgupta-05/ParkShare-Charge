@@ -15,6 +15,8 @@ import Card, { CardHeader, CardBody } from '@/components/ui/Card';
 import { CONNECTOR_TYPE, PLATFORM } from '@/lib/constants';
 import { provisionSpace } from '../api/hostVerification.api';
 import { useLanguage } from '@/i18n/LanguageProvider';
+import { useAuth } from '@/context/AuthContext';
+import { chargerKwRange, chargerKwError } from '../chargerKw';
 
 const CONNECTORS = [
   { value: '', label: 'Select connector' },
@@ -32,7 +34,10 @@ const EMPTY = {
 
 export default function SpaceProvisionForm({ onCreated }) {
   const { t } = useLanguage();
+  const { user } = useAuth();
+  const kwRange = chargerKwRange(user?.propertyType);
   const [form, setForm] = useState(EMPTY);
+  const [kwError, setKwError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [message, setMessage] = useState(null);
@@ -48,9 +53,12 @@ export default function SpaceProvisionForm({ onCreated }) {
   }
 
   async function create() {
-    setBusy(true);
     setError(null);
     setMessage(null);
+    const kwProblem = form.hasCharger ? chargerKwError(t, form.kw, user?.propertyType) : null;
+    setKwError(kwProblem);
+    if (kwProblem) return;
+    setBusy(true);
     try {
       const property = await provisionSpace({
         title: form.title,
@@ -70,7 +78,7 @@ export default function SpaceProvisionForm({ onCreated }) {
         hasCharger: form.hasCharger,
         chargerSpec: form.hasCharger
           ? {
-              kw: Number(form.kw) || null,
+              kw: Number(form.kw),
               connectorType: form.connectorType || null,
               overheadPoishaPerKwh: Math.round(Number(form.overheadTaka || 0) * 100),
             }
@@ -155,7 +163,19 @@ export default function SpaceProvisionForm({ onCreated }) {
 
           {form.hasCharger && (
             <div className="grid animate-rise-in gap-4 sm:grid-cols-3">
-              <Input label={t('spaceForm.kw')} name="kw" type="number" value={form.kw} onChange={change} />
+              <Input
+                label={t('spaceForm.kw')}
+                name="kw"
+                type="number"
+                inputMode="decimal"
+                min={kwRange.min}
+                max={kwRange.max}
+                step="0.1"
+                value={form.kw}
+                onChange={(e) => { change(e); setKwError(null); }}
+                hint={t('spaceForm.kwHint', { min: kwRange.min, max: kwRange.max })}
+                error={kwError}
+              />
               <Select
                 label={t('fields.connector')}
                 name="connectorType"

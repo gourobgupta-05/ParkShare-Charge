@@ -391,7 +391,11 @@
     "simulateOutage": "Simulate load-shedding",
     "restorePower": "Restore grid power",
     "restored": "Grid power is back. Charging is ramping up again.",
-    "gridHint": "Demo control: cuts grid power to this charger."
+    "gridHint": "Demo control: cuts grid power to this charger.",
+    "stop": "Stop charging",
+    "stopConfirm": "Stop charging now?",
+    "stopYes": "Yes, stop",
+    "keepCharging": "Keep charging"
   },
   "penalty": {
     "late": "Over your booked time",
@@ -723,7 +727,10 @@
     "backupHint": "Spaces with backup keep charging during grid outages and appear under the Backup power filter.",
     "backupType": "Backup source",
     "ips": "IPS",
-    "generator": "Generator"
+    "generator": "Generator",
+    "kwHint": "Allowed: {min}–{max} kW",
+    "kwRangeResidential": "Charger power for a residential space must be between {min} and {max} kW.",
+    "kwRangeMall": "Charger power for a mall must be between {min} and {max} kW."
   },
   "metering": {
     "title": "Charging billed by actual use",

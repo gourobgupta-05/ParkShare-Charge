@@ -8,8 +8,10 @@ import { useState } from 'react';
 import Button from '@/components/ui/Button';
 import Alert from '@/components/ui/Alert';
 import { stopSession } from '../api/iot.api';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 export default function RemoteShutdownButton({ sessionId, isRunning, onShutdown, requestShutdown }) {
+  const { t } = useLanguage();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -48,17 +50,17 @@ export default function RemoteShutdownButton({ sessionId, isRunning, onShutdown,
 
       {confirming ? (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-caption text-ink-muted">Stop charging now?</span>
+          <span className="text-caption text-ink-inverse/80">{t('charging.stopConfirm')}</span>
           <Button size="sm" variant="danger" onClick={run} isLoading={busy}>
-            Yes, stop
+            {t('charging.stopYes')}
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>
-            Keep charging
+          <Button size="sm" variant="outline-inverse" onClick={() => setConfirming(false)}>
+            {t('charging.keepCharging')}
           </Button>
         </div>
       ) : (
-        <Button size="sm" variant="outline" onClick={() => setConfirming(true)}>
-          Stop charging
+        <Button size="sm" variant="outline-inverse" onClick={() => setConfirming(true)}>
+          {t('charging.stop')}
         </Button>
       )}
     </div>

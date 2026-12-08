@@ -19,13 +19,34 @@ const HostVerification = require('./hostVerification.model');
 const ApiError = require('../../utils/ApiError');
 const logger = require('../../utils/logger');
 const {
-  VERIFICATION_STATUS, PROPERTY_TYPE, ROLES, NOTIFICATION_TYPE, ERROR_CODES,
+  VERIFICATION_STATUS, PROPERTY_TYPE, ROLES, NOTIFICATION_TYPE, ERROR_CODES, CHARGER_KW_RANGE,
 } = require('../../shared/constants');
 const { storeDocument } = require('./docUpload.service');
 const VerificationFile = require('./verificationFile.model');
 const { notify } = require('../penalty/notify.service');
 
 const NID_MIN = Number(process.env.NID_MIN_LENGTH) || 10;
+
+/* ------------------------------------------------------------------------ */
+/* Charger power                                                            */
+/* ------------------------------------------------------------------------ */
+
+/**
+ * The simulator streams power from the listed kW, so an unrealistic rating
+ * (a 150 kW "home charger") produces a chart no judge would believe. Returns
+ * an error message, or null when the rating is within the property type's range.
+ */
+function chargerKwError(value, propertyType) {
+  const type = propertyType === PROPERTY_TYPE.MALL ? PROPERTY_TYPE.MALL : PROPERTY_TYPE.RESIDENTIAL;
+  const { min, max } = CHARGER_KW_RANGE[type];
+  const label = type === PROPERTY_TYPE.MALL ? 'a mall' : 'a residential space';
+  const kw = Number(value);
+  if (value === null || value === undefined || value === '' || !Number.isFinite(kw)) {
+    return `Enter the charger power in kW (${min}–${max} kW for ${label})`;
+  }
+  if (kw < min || kw > max) return `Charger power for ${label} must be between ${min} and ${max} kW`;
+  return null;
+}
 
 /* ------------------------------------------------------------------------ */
 /* NID validation                                                           */
@@ -187,13 +208,11 @@ async function saveDraft({ hostId, nid, ownership, chargerMetrics }) {
 
     if (m.hasCharger) {
       if (chargerMetrics.ratedKw !== undefined) {
-        const kw = Number(chargerMetrics.ratedKw);
-        if (!Number.isFinite(kw) || kw <= 0 || kw > 400) {
-          throw ApiError.badRequest('Enter the charger rating in kW', undefined, {
-            'chargerMetrics.ratedKw': 'Must be between 0 and 400 kW',
-          });
+        const kwError = chargerKwError(chargerMetrics.ratedKw, verification.propertyType);
+        if (kwError) {
+          throw ApiError.badRequest(kwError, undefined, { 'chargerMetrics.ratedKw': kwError });
         }
-        m.ratedKw = kw;
+        m.ratedKw = Number(chargerMetrics.ratedKw);
       }
       if (chargerMetrics.connectorType !== undefined) m.connectorType = chargerMetrics.connectorType;
       if (chargerMetrics.phase !== undefined) m.phase = chargerMetrics.phase;
@@ -455,6 +474,10 @@ async function provisionProperty({ hostId, role, payload }) {
   if (!Number.isInteger(price) || price <= 0) {
     details.pricePerHourPoisha = 'Set an hourly price in whole poisha (৳1 = 100)';
   }
+  if (hasCharger) {
+    const kwError = chargerKwError(chargerSpec.kw, host.propertyType);
+    if (kwError) details['chargerSpec.kw'] = kwError;
+  }
   if (Object.keys(details).length) throw ApiError.badRequest('Check the space details', undefined, details);
 
   const property = await Property.create({
@@ -484,7 +507,7 @@ async function provisionProperty({ hostId, role, payload }) {
     hasCharger: Boolean(hasCharger),
     chargerSpec: hasCharger
       ? {
-          kw: Number(chargerSpec.kw) || null,
+          kw: Number(chargerSpec.kw),
           connectorType: chargerSpec.connectorType || null,
           overheadPoishaPerKwh: Number(chargerSpec.overheadPoishaPerKwh) || 0,
         }
@@ -572,6 +595,7 @@ async function listMySpaces(hostId) {
 }
 
 module.exports = {
+  chargerKwError,
   validateNid,
   buildChecklist,
   getMine,
